@@ -338,6 +338,7 @@ Press **Check for updates** in the top bar. It compares your copy with GitHub, l
 git pull
 npm ci --cache .cache/npm
 npm run setup
+npm run setup:faces # this is for Camsplit and Auto thumbnail
 npm run build
 ```
 
