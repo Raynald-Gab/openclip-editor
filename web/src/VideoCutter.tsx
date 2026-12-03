@@ -4,7 +4,7 @@ import type {Job,Cut} from './types';import {clock,parseClock} from './logic.mjs
 import {OUTPUT,PRESETS,defaultLayout,applyPreset,withPanel,withCamera,pixelAspect,shareRatio,coverSource,sameShapeLayout,refit} from './cutlayout.mjs';
 import {TEXT_FONTS,newText,drawTexts,loadFonts,textLayer,drawCaption,type TextItem,type CaptionLook} from './cutText';
 import {cleanCaption,CAPTION_PRESETS,captionGroups,captionAt,wordKey,cutFont} from './cutCaptions.mjs';
-import CutBox from './CutBox';import {askTip} from './TipJar';
+import CutBox from './CutBox';
 import {TikTokExport} from './TikTokExport';
 import './cutter.css';
 
@@ -210,7 +210,7 @@ function CutterFor({job,jobs,onPick,onChanged,onOpenCalendar,onConnectPosting}:{
  const editText=(id:string,patch:Partial<TextItem>)=>setTexts(texts.map(x=>x.id===id?{...x,...patch}:x));
  function addText(){const t=newText(texts.length);setTexts([...texts,t]);setSelected(t.id);}
  // Export.
- async function exportCut(){askTip();setSending(true);setError('');try{const overlay=await textLayer(texts,exportSize.width,exportSize.height);
+ async function exportCut(){setSending(true);setError('');try{const overlay=await textLayer(texts,exportSize.width,exportSize.height);
   await call<Cut>(`/api/jobs/${job.id}/cuts`,{method:'POST',body:JSON.stringify({segments:segs,format,quality,framing,title,layout:split?layout:undefined,overlay:overlay||undefined,texts,captions:captions.on?{...captions.look,edits:captions.edits}:undefined})});onChanged(await call<Job>(`/api/jobs/${job.id}`));}
   catch(e){setError((e as Error).message);}finally{setSending(false);}}
  // Post: the cut goes to the Posting calendar as a private draft (title, schedule and upload are set there).

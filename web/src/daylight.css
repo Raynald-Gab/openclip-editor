@@ -1,0 +1,59 @@
+/* Light mode (pro.css is the dark one), and the two-column New project both share. White panels on a cool grey page, one cobalt accent. On a wide
+   window New project shows the video on the left and the styles on the right. */
+:root:is([data-ui=daylight]){
+ color-scheme:light;
+ --page:#f3f4f7;--side:#fff;--paper:#fff;--paper-2:#f7f8fa;--surface:#f3f4f7;--surface-2:#fff;--field:#fff;
+ --edge:#e0e3e9;--edge-strong:#c3c8d2;--text:#171a21;--text-soft:#525865;--text-faint:#686e7b;
+ --ink:#171a21;--accent:#2d49d6;--accent-2:#2d49d6;--on-accent:#fff;--glow:0 0 0 3px rgba(45,73,214,.18);
+ --r:12px;--r-md:8px;--r-sm:7px;--btn-r:8px;
+ --display:'Segoe UI Variable Display','Segoe UI',Work,system-ui,sans-serif;--head-track:-.015em;
+ --lime:#167a45;--orange:#a8560c;--red:#c22f2a;--blue:#2d49d6;--blue-deep:#2d49d6;
+ --sel:#e8ecfd;--ok:#e2f4ea;--page-bg:#f3f4f7;
+ --tint-blue:#eaeefd;--tint-blue-2:#d5dcfb;--tint-red:#fdecea;--tint-red-2:#f9d5d2;--tint-green:#e5f5ec;--tint-green-2:#cbead8;
+ --tint-yellow:#fdf4dc;--tint-yellow-2:#f8e6b3;--tint-orange:#fbe9d8;--tint-pink:#fbe4ef;--tint-violet:#ece6fb;--tint-grey:#e5e7ec;
+ --pop:none;--pop-lg:none;scrollbar-color:#c3c8d2 transparent}
+:root[data-ui=daylight] :is(.editor-dialog:not(.cc),.post-editor,.tip-dialog,.update-dialog,.youtube-setup-dialog,.ui-switch-menu){box-shadow:0 20px 50px -18px rgba(23,26,33,.35)}
+
+/* ---------- The editor, light ---------- */
+:root[data-ui=daylight] dialog.editor-dialog.cc{--cc-bg:#e8eaef;--cc-panel:#fff;--cc-raised:#eef0f4;--cc-line:#d8dce4;--cc-text:#171a21;--cc-soft:#525865;--cc-hot:#2d49d6;--cc-sel:#e0e6fd;--cc-on:#fff;--cc-seam:#d8dce4}
+:root[data-ui=daylight] .cc button:hover:not(:disabled,.word,.tl-fx,.stage-handle){filter:brightness(.96)}
+
+/* ---------- New project in two columns ---------- */
+@media(min-width:1280px){
+ :root:is([data-ui=daylight],[data-ui=pro]) main>.home{max-width:1320px}
+ :root:is([data-ui=daylight],[data-ui=pro]) .import-panel{display:grid;grid-template-columns:minmax(340px,5fr) minmax(0,7fr);grid-template-rows:auto auto auto 1fr;column-gap:32px;align-items:start}
+ :root:is([data-ui=daylight],[data-ui=pro]) .import-panel>*{grid-column:1;min-width:0}
+ :root:is([data-ui=daylight],[data-ui=pro]) .import-panel>.import-heading{grid-column:1/-1}
+ :root:is([data-ui=daylight],[data-ui=pro]) .import-panel>.import-heading+.create-step+.create-step{grid-column:2;grid-row:2/span 4}
+ :root:is([data-ui=daylight],[data-ui=pro]) .import-panel>.start-bar{position:sticky;bottom:16px;margin-top:16px}
+ :root:is([data-ui=daylight],[data-ui=pro]) .quick-settings{grid-template-columns:1fr 1fr}
+ :root:is([data-ui=daylight],[data-ui=pro]) .template-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+}
+
+.ui-swatch.daylight{background:#f3f4f7}
+.ui-swatch.daylight i:nth-child(1){left:0;top:0;bottom:0;width:15px;background:#fff;border-right:1px solid #e0e3e9}
+.ui-swatch.daylight i:nth-child(2){left:21px;top:8px;width:37px;height:21px;border-radius:3px;background:#fff;border:1px solid #c3c8d2}
+.ui-swatch.daylight i:nth-child(3){left:21px;top:32px;width:20px;height:7px;border-radius:2px;background:#2d49d6}
+
+/* ---------- Text on tinted chips, and what always sits on video ---------- */
+:root:is([data-ui=daylight]){--on-red:#a3231f;--on-yellow:#7a4d00;--on-blue:#2440b8}
+:root[data-ui=daylight] .live-badge:not(#_){background:rgba(0,0,0,.62);color:#fff}
+:root[data-ui=daylight] .tl-row.main{background:#dde0e7}
+:root[data-ui=daylight] .tl-head,:root[data-ui=daylight] .tl-head i{background:#171a21}
+:root[data-ui=daylight] .tl-ruler i{border-color:#c3c8d2}
+:root[data-ui=daylight] .cut-part{color:#171a21}
+/* Room for the steps above: nothing hides behind the start bar. */
+:root:is([data-ui=daylight],[data-ui=pro]) .import-heading{margin-bottom:0}
+:root[data-ui=daylight] .cc-top .cc-status.bad{color:#a3231f}
+:root[data-ui=daylight] .cc .word.selected{color:#171a21;background:#d5dcfb}
+:root[data-ui=daylight] .cc .word.cut{color:#a3231f;background:#f9d5d2}
+:root[data-ui=daylight] .cc .rule-list .ok svg{color:#167a45}
+:root[data-ui=daylight] .cc .rule-list .no svg{color:#c22f2a}
+:root[data-ui=daylight] .cc :is(.style-view,.segmented) [aria-selected=true]:not(#_){background:var(--cc-sel);color:var(--cc-text)}
+@media(min-width:1280px){:root:is([data-ui=daylight],[data-ui=pro]) .home .edit-kind.kind-three{grid-template-columns:1fr}}
+
+:root[data-ui=daylight] .create-step>h3>b{background:var(--sel);color:var(--accent)}
+.ui-swatch.system{background:linear-gradient(115deg,#f3f4f7 50%,#141417 50%)}
+.ui-swatch.system i:nth-child(1){left:8px;top:17px;width:16px;height:10px;border-radius:2px;background:#2d49d6}
+.ui-swatch.system i:nth-child(2){right:8px;top:17px;width:16px;height:10px;border-radius:2px;background:#19c8d6}
+.mode-toggle{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;flex:none}

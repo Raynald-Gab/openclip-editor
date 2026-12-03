@@ -1,0 +1,104 @@
+/* Pro. Flat neutral greys, one accent (the clip editor's), small headings and tight spacing, so the
+   controls come first. Builds on the shared dark-design rules in themes.css. */
+:root[data-ui=pro]{
+ --page:#141417;--side:#19191d;--paper:#1d1d21;--paper-2:#232328;--surface:#26262b;--surface-2:#2c2c32;--field:#141417;
+ --edge:#2c2c33;--edge-strong:#3e3e47;--text:#ececf1;--text-soft:#a9a9b4;--text-faint:#9292a0;
+ --accent:#19c8d6;--accent-2:#19c8d6;--on-accent:#04282b;--glow:0 0 0 3px rgba(25,200,214,.2);
+ --r:10px;--r-md:8px;--r-sm:6px;--btn-r:7px;
+ --display:'Segoe UI Variable Display','Segoe UI',Work,system-ui,sans-serif;--head-track:-.015em;
+ --lime:#4ade80;--orange:#f5a14b;--red:#f2675a;--blue:#7aa7ff;--blue-deep:#5fdbe5;
+ --sel:rgba(25,200,214,.13);--ok:rgba(74,222,128,.13);
+ --page-bg:#141417;
+ scrollbar-color:#3e3e47 transparent;
+}
+/* Comes after themes.css, with the same weight: no shadows, everything sits flat on the page. */
+:root:is([data-ui=pro],[data-ui=daylight]){--body:'Segoe UI Variable Text','Segoe UI',Work,system-ui,sans-serif;--pop:none;--pop-lg:none}
+:root:is([data-ui=pro],[data-ui=daylight]) :is(.editor-dialog:not(.cc),.post-editor,.tip-dialog,.update-dialog,.youtube-setup-dialog,.ui-switch-menu){box-shadow:0 24px 60px -20px rgba(0,0,0,.75)}
+
+/* ---------- Frame ---------- */
+:root:is([data-ui=pro],[data-ui=daylight]) .sidebar{padding:16px 12px}
+:root:is([data-ui=pro],[data-ui=daylight]) .brand{font-size:18px;font-weight:700}
+:root:is([data-ui=pro],[data-ui=daylight]) .brand-mark{width:30px;height:30px;transform:none;rotate:none}
+:root:is([data-ui=pro],[data-ui=daylight]) .brand-local{display:none}
+:root:is([data-ui=pro],[data-ui=daylight]) :is(.new-project,.automation-nav){font-weight:500;min-height:38px;padding:10px 12px}
+:root:is([data-ui=pro],[data-ui=daylight]) .new-project{font-weight:600}
+:root:is([data-ui=pro],[data-ui=daylight]) .library-title{letter-spacing:0;text-transform:none;font-size:12px;font-weight:500}
+:root:is([data-ui=pro],[data-ui=daylight]) .topbar{height:56px;min-height:56px;background:var(--side);backdrop-filter:none}
+
+/* ---------- Type: one size step per level ---------- */
+/* :not(#_) outranks the many `font:` shorthands, which would reset the weight. */
+:root:is([data-ui=pro],[data-ui=daylight]) :is(h1,h2,h3):not(#_){font-weight:600;letter-spacing:var(--head-track)}
+:root:is([data-ui=pro],[data-ui=daylight]) :is(.home-heading,.page-heading,.automation-page>header) .section-kicker{display:none}
+/* The panel below already says "New project": the slogan stays for screen readers only. */
+:root:is([data-ui=pro],[data-ui=daylight]) .home-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root:is([data-ui=pro],[data-ui=daylight]) :is(.page-heading,.automation-page>header){margin-bottom:20px}
+:root:is([data-ui=pro],[data-ui=daylight]) :is(.page-heading h1,.automation-page>header h1){font-size:22px;line-height:1.3;margin:0 0 4px;letter-spacing:var(--head-track)}
+:root:is([data-ui=pro],[data-ui=daylight]) :is(.page-heading>p,.automation-page>header>p){font-size:14px;line-height:1.5;margin:0;color:var(--text-soft)}
+:root:is([data-ui=pro],[data-ui=daylight]) .cutter-empty :is(h1,h2){font-size:20px}
+:root:is([data-ui=pro],[data-ui=daylight]) .cutter-empty p{font-size:14px;font-weight:400;color:var(--text-soft)}
+:root:is([data-ui=pro],[data-ui=daylight]) :is(.posting-form,.posting-calendar,.automation-builder,.youtube-connection,.automation-run,.auto-post) h2{font-size:16px}
+:root:is([data-ui=pro],[data-ui=daylight]) .project-heading h1{overflow-wrap:anywhere;font-size:24px;line-height:1.25}
+
+/* ---------- Pages: the same width, the same gap under the top bar ---------- */
+:root:is([data-ui=pro],[data-ui=daylight]) main>section{width:100%;max-width:1200px;margin-inline:auto;padding:28px 0 0}
+:root:is([data-ui=pro],[data-ui=daylight]) .home{display:flex;flex-direction:column}
+:root:is([data-ui=pro],[data-ui=daylight]) .import-panel{margin-top:0;max-width:none;width:100%}
+:root:is([data-ui=pro],[data-ui=daylight]) .import-heading h2{font-size:18px}
+:root:is([data-ui=pro],[data-ui=daylight]) .import-heading{border:0;padding-bottom:0}
+:root:is([data-ui=pro],[data-ui=daylight]) .create-step{border:0;border-top:1px solid var(--edge)}
+:root:is([data-ui=pro],[data-ui=daylight]) .create-step>h3{font-size:15px}
+:root:is([data-ui=pro],[data-ui=daylight]) .create-step>h3>b{width:24px;height:24px;font-size:12px;background:var(--surface-2);color:var(--text)}
+:root:is([data-ui=pro],[data-ui=daylight]) .upload-separator{font:400 13px/1 var(--body);color:var(--text-soft);letter-spacing:0}
+:root:is([data-ui=pro],[data-ui=daylight]) .how-it-works{display:none}
+
+/* ---------- Buttons: no lift, no glow ---------- */
+:root:is([data-ui=pro],[data-ui=daylight]) :is(.primary,.secondary):hover:not(:disabled){transform:none}
+:root:is([data-ui=pro],[data-ui=daylight]) .secondary svg{color:inherit}
+:root:is([data-ui=pro],[data-ui=daylight]) :is(.clip-card,.template-card):hover{transform:none}
+
+.ui-swatch.pro{background:#141417}
+.ui-swatch.pro i:nth-child(1){left:0;top:0;bottom:0;width:15px;background:#1d1d21;border-right:1px solid #2c2c33}
+.ui-swatch.pro i:nth-child(2){left:21px;top:8px;width:37px;height:21px;border-radius:3px;background:#1d1d21;border:1px solid #3e3e47}
+.ui-swatch.pro i:nth-child(3){left:21px;top:32px;width:20px;height:7px;border-radius:2px;background:#19c8d6}
+
+/* ---------- Automation page header ---------- */
+:root:is([data-ui=pro],[data-ui=daylight]) .automation-page>.project-heading .source-kind{display:none}
+:root:is([data-ui=pro],[data-ui=daylight]) .automation-page>.project-heading h1:not(#_){font-size:22px;line-height:1.3;margin:0 0 4px}
+:root:is([data-ui=pro],[data-ui=daylight]) .automation-page>.project-heading p:not(#_){font-size:14px;font-weight:400;background:none;border:0;padding:0;margin:0;color:var(--text-soft)}
+:root:is([data-ui=pro],[data-ui=daylight]) .automation-page textarea:not(#_){font-family:inherit}
+
+/* ---------- Clip review and Video cutter ---------- */
+:root:is([data-ui=pro],[data-ui=daylight]) main :is(.clip-toolbar h2,.more-videos>h2,h1#cutter-title):not(#_){font-size:20px;line-height:1.3;margin-bottom:4px}
+:root:is([data-ui=pro],[data-ui=daylight]) main :is(.stream-timeline,.summary-panel,.cutter-panel,.cutter-player,.countdown-card,.ready-banner) :is(h2,h3,strong):not(#_,.creator-avatar){font-size:16px;line-height:1.35}
+:root:is([data-ui=pro],[data-ui=daylight]) main .project-heading :is(.source-kind,p):not(#_){background:none;border:0;padding:0;font-size:13px;font-weight:400;color:var(--text-soft)}
+:root:is([data-ui=pro],[data-ui=daylight]) .project-heading{margin-bottom:20px}
+:root:is([data-ui=pro],[data-ui=daylight]) .ready-banner{background:var(--paper)}
+:root:is([data-ui=pro],[data-ui=daylight]) .more-videos{margin-top:32px;padding-top:24px}
+:root:is([data-ui=pro],[data-ui=daylight]) main :is(.cutter-panel,.cutter-player) p{font-size:14px}
+:root:is([data-ui=pro],[data-ui=daylight]) .clip-card .download-link{border-radius:var(--btn-r)}
+/* Post and Edit share the first row with Download; "Swap" gets its own line instead of three. */
+:root:is([data-ui=pro],[data-ui=daylight]) .clip-actions{flex-wrap:wrap;gap:8px}
+:root:is([data-ui=pro],[data-ui=daylight]) .clip-actions>:is(.primary,.secondary){flex:1 1 90px}
+:root:is([data-ui=pro],[data-ui=daylight]) .clip-actions>.download-link{flex:0 0 38px;width:38px;height:38px}
+:root:is([data-ui=pro],[data-ui=daylight]) .clip-actions>:not(.primary,.secondary,.download-link){order:2;flex:1 0 100%;justify-content:flex-start;white-space:nowrap}
+:root:is([data-ui=pro],[data-ui=daylight]) .cut-quality-badge:not(#_){background:rgba(0,0,0,.65);color:#fff;border:0;border-radius:4px;font-weight:600}
+:root:is([data-ui=pro],[data-ui=daylight]) .quick-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end;gap:14px}
+:root:is([data-ui=pro],[data-ui=daylight]) .quick-settings>:is(label,button){min-width:0;width:auto;max-width:none}
+:root:is([data-ui=pro],[data-ui=daylight]) .quick-settings select{width:100%;max-width:none}
+
+/* ---------- Narrow windows ---------- */
+@media(max-width:1180px){
+ :root:is([data-ui=pro],[data-ui=daylight]) .breadcrumb>:not(strong){display:none}
+ :root:is([data-ui=pro],[data-ui=daylight]) .breadcrumb strong{white-space:nowrap}
+ :root:is([data-ui=pro],[data-ui=daylight]) .connection:not(.offline){font-size:0;gap:0}
+}
+@media(max-width:1020px){
+ :root:is([data-ui=pro],[data-ui=daylight]) .topbar{height:auto;flex-wrap:wrap;row-gap:4px;padding-block:8px}
+ :root:is([data-ui=pro],[data-ui=daylight]) .topbar-actions{flex-wrap:wrap}
+ :root:is([data-ui=pro],[data-ui=daylight]) .template-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+}
+@media(max-width:700px){
+ :root:is([data-ui=pro],[data-ui=daylight]) .project-heading:has(.project-heading-actions){flex-wrap:wrap}
+ :root:is([data-ui=pro],[data-ui=daylight]) .project-heading-actions{width:100%}
+ :root:is([data-ui=pro],[data-ui=daylight]) .project-heading-actions>:not(#_){width:auto;flex:1 1 0;white-space:nowrap}
+}

@@ -229,12 +229,12 @@ a.brand-by:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .lang-menu li button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:2px solid transparent;border-radius:9px;background:transparent;color:var(--text);padding:6px 9px;cursor:pointer}
 .lang-menu li button span{display:flex;flex-direction:column;gap:1px;min-width:0}
 .lang-menu li button strong{font:800 15px/1.2 'Comic Neue',system-ui,sans-serif}
-.lang-menu li button small{font:700 12px/1.2 var(--body);color:#5b5368}
+.lang-menu li button small{font:700 12px/1.2 var(--body);color:var(--text-soft,#5b5368)}
 .lang-menu li button:hover:not(:disabled),.lang-menu li button:focus-visible{background:var(--surface);border-color:var(--edge);outline:none}
 .lang-menu li button.on{background:var(--sel);border-color:var(--edge)}
 .lang-menu li button:disabled{opacity:.45;cursor:not-allowed}
-.lang-empty{padding:10px;font:700 13px var(--body);color:#5b5368}
-.lang-note{margin:0;display:flex;align-items:flex-start;gap:6px;font:700 12px/1.35 var(--body);color:#5b5368;border-top:2px dashed #16121f33;padding-top:8px}
+.lang-empty{padding:10px;font:700 13px var(--body);color:var(--text-soft,#5b5368)}
+.lang-note{margin:0;display:flex;align-items:flex-start;gap:6px;font:700 12px/1.35 var(--body);color:var(--text-soft,#5b5368);border-top:2px dashed #16121f33;padding-top:8px}
 .lang-note svg{flex:none;margin-top:1px}
 @media (prefers-reduced-motion:reduce){.lang-menu{animation:none}}
 .lang-dot{width:8px;height:8px;border-radius:50%;background:var(--red);border:max(1px,calc(1.5px*var(--bwk))) solid var(--edge);display:inline-block}
