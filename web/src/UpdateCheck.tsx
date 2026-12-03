@@ -8,7 +8,7 @@ export default function UpdateCheck(){
  const dialog=useRef<HTMLDialogElement>(null),[busy,setBusy]=useState(false),[result,setResult]=useState<Result|null>(null),[copied,setCopied]=useState(false);
  async function check(){setBusy(true);setCopied(false);setResult(null);dialog.current?.showModal();
   try{const r=await fetch('/api/update');if(!r.headers.get('content-type')?.includes('json'))throw new Error('Restart OpenClip (Ctrl+C, then npm start) to use the update check.');setResult(await r.json());}
-  catch(e){setResult({status:'unknown',message:(e as Error).message,repo:'https://github.com/jaspher19/open-clip-editor'});}finally{setBusy(false);}}
+  catch(e){setResult({status:'unknown',message:(e as Error).message,repo:'https://github.com/Raynald-Gab/openclip-editor'});}finally{setBusy(false);}}
  const steps=result?.status==='behind'||result?.status==='diverged'?['git pull',...(result.dependencies?['npm ci']:[]),...(result.python?['npm run setup']:[]),'npm run build']:[];
  const close=()=>dialog.current?.close();
  return <>
@@ -29,7 +29,7 @@ export default function UpdateCheck(){
      {result.dirty&&<p className="update-help warn">You changed some OpenClip files yourself. If <code>git pull</code> refuses, save your changes first (<code>git stash</code>), then run it again.</p>}
      {result.status==='diverged'&&<p className="update-help warn">Your copy also has {result.ahead} change{result.ahead===1?'':'s'} of your own, so git will merge them with the update.</p>}
     </>}
-   <p className="tip-by"><a href={result?.repo||'https://github.com/jaspher19/open-clip-editor'} target="_blank" rel="noopener noreferrer">What’s new on GitHub</a></p>
+   <p className="tip-by"><a href={result?.repo||'https://github.com/Raynald-Gab/openclip-editor'} target="_blank" rel="noopener noreferrer">What’s new on GitHub</a></p>
   </dialog>
  </>;
 }

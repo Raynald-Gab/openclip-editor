@@ -19,7 +19,7 @@ export function stackFilters({camBox,gameBox,top,bottom,zooms=[],face=null,style
   const {cam,game}=CARD,png=f=>`movie=${overlays.replace(/\\/g,'/')}/${f}`;
   const camLines=zooms.length?[`[camsrc]${panel(camBox,cam.h,'camwide',cam.w)}`,`[zoomsrc]${panel(zoomBox(camBox,face),cam.h,'camtight',cam.w)}`,`[camwide][camtight]overlay=0:0:enable='${when}'[campanel]`]:[`[camsrc]${panel(camBox,cam.h,'campanel',cam.w)}`];
   return [`[cutv]split=${zooms.length?4:3}[camsrc]${zooms.length?'[zoomsrc]':''}[gamesrc][bgsrc]`,
-   '[bgsrc]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=6:2,scale=1080:1920,eq=brightness=-0.04,setsar=1[cardbg]',
+   '[bgsrc]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,format=yuv420p,boxblur=6:2,scale=1080:1920,eq=brightness=-0.04,setsar=1[cardbg]',
    `[gamesrc]${panel(gameBox,game.h,'gamepanel')}`,`[cardbg][gamepanel]overlay=0:${game.y}[cardbase]`,
    ...camLines,`${png('cam-card-mask.png')},format=gray[cardmask]`,'[campanel]format=rgba[camrgba]','[camrgba][cardmask]alphamerge[camround]',
    `[cardbase][camround]overlay=${cam.x}:${cam.y}[cardcam]`,`${png('cam-card-frame.png')}[cardframe]`,'[cardcam][cardframe]overlay=0:0,setsar=1[framed]'];

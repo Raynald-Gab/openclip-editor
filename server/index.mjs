@@ -1,4 +1,6 @@
 import {envStatus,AI_KEYS} from './env.mjs';import {JobStore} from './jobs.mjs';import {JobQueue} from './queue.mjs';import {createApp} from './app.mjs';import {followLiveChat,chatRecorders} from './twitch-chat.mjs';
+import {hardwareMode} from './hardware.mjs';
+hardwareMode();// shares the CPU/GPU choice with the speech workers
 const store=new JobStore();store.recover();const queue=new JobQueue(store),app=createApp({store,queue});const port=Number(process.env.PORT)||5173;
 app.locals.automation.recover();
 // Live Twitch imports keep recording their chat across restarts (until 24 h after the stream started).

@@ -3,7 +3,7 @@
 // extensions hidden. It is read again when it changes, so a new API key works without restarting. Real environment
 // variables win over the file. `envStatus()` says what was found (never the values) for the app and the start log.
 import fs from 'node:fs';import path from 'node:path';import dotenv from 'dotenv';
-import {ROOT} from './config.mjs';
+import {DATA} from './config.mjs';
 
 export const AI_KEYS=[['GEMINI_API_KEY','Gemini'],['GROQ_API_KEY','Groq'],['OLLAMA','Ollama'],['ANTHROPIC_API_KEY','Claude'],['OPENAI_API_KEY','OpenAI']];
 // Ollama needs no key on this computer: it counts as set up with a model, a host or a cloud key.
@@ -30,7 +30,7 @@ export function envProblems(text,{file,encoding}){
 }
 
 /** Read .env (again, if it changed since last time) into process.env. Cheap: one stat per call. */
-export function loadEnv({root=ROOT,env=process.env}={}){
+export function loadEnv({root=DATA,env=process.env}={}){
  const candidates=['.env','.env.txt','env','.env.env'].map(n=>path.join(root,n)),file=candidates.find(f=>{try{return fs.statSync(f).isFile();}catch{return false;}})||null;
  let stamp='';try{if(file){const s=fs.statSync(file);stamp=`${file}:${s.mtimeMs}:${s.size}`;}}catch{}
  if(stamp===seen&&env===process.env)return status;seen=stamp;

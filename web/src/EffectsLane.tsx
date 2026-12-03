@@ -3,7 +3,7 @@ import {ZoomIn,Vibrate,Zap,Snowflake,Rewind,Type,Volume2,Trash2,Play,Undo2,Redo2
 import type {Effect,EffectType,Range,Sound,Settings,EngagementSettings} from './types';
 import {clock,toOutput,toSource,outputLength,EFFECT_DEFAULTS,EFFECT_LIMITS,historyPush,historyUndo,historyRedo} from './logic.mjs';
 
-type Segment=Range&{outStart:number;part?:boolean};
+type Segment=Range&{outStart:number;part?:boolean;speed?:number};
 type Value=Partial<Settings>&EngagementSettings;
 
 export const EFFECT_INFO:Record<EffectType,{label:string;key:string;hint:string;Icon:typeof ZoomIn}>={
@@ -23,8 +23,8 @@ export function defaultSound(type:EffectType,sounds:Sound[]){for(const hint of S
 export function newEffect(type:EffectType,at:number,sounds:Sound[],extra:Partial<Effect>={}):Effect{return {id:crypto.randomUUID(),type,at:Number(at.toFixed(2)),...EFFECT_DEFAULTS[type],sound:defaultSound(type,sounds),...extra};}
 
 /** Undo/redo over one editor document. `set(patch, key)` coalesces rapid changes with the same key (typing, dragging). */
-export function useUndo<T>(initial:T){
- const [h,setH]=useState({past:[] as T[],present:initial,future:[] as T[],key:'',at:0});
+export function useUndo<T>(initial:()=>T){
+ const [h,setH]=useState(()=>({past:[] as T[],present:initial(),future:[] as T[],key:'',at:0}));
  const set=useCallback((patch:Partial<T>|((d:T)=>Partial<T>),key='')=>setH(old=>historyPush(old,{...old.present,...(typeof patch==='function'?patch(old.present):patch)},{key})),[]);
  return {doc:h.present,set,undo:()=>setH(historyUndo),redo:()=>setH(historyRedo),canUndo:h.past.length>0,canRedo:h.future.length>0};
 }
@@ -34,7 +34,7 @@ export function UndoBar({canUndo,canRedo,onUndo,onRedo}:{canUndo:boolean;canRedo
 }
 
 export function ShortcutsHelp(){
- const rows=[['Space','Play / pause'],['I / O','Set start / end at the playhead'],['X','Cut the selected words'],['Z S F R P','Add zoom, shake, flash, replay, pop text at the playhead'],['Delete','Remove the selected effect'],['← →','Move the playhead 0.1 s (Shift: 1 s)'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo']];
+ const rows=[['Space','Play / pause'],['I / O','Set start / end at the playhead'],['X','Cut the selected words'],['Ctrl+B','Split at the playhead'],['Ctrl+scroll','Zoom the timeline'],['Z S F R P','Add zoom, shake, flash, replay, pop text at the playhead'],['T','Add text at the playhead'],['Delete','Remove what is selected'],['← →','Move the playhead 0.1 s (Shift: 1 s)'],['Ctrl+Z / Ctrl+Shift+Z','Undo / redo']];
  return <details className="shortcuts-help"><summary><Keyboard size={15}/>Keyboard shortcuts</summary><dl>{rows.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></details>;
 }
 

@@ -1,7 +1,7 @@
 """JSON-lines progress + word timestamps. All downloads/caches stay in this project."""
 import os,pathlib,sys,json,argparse,math,wave,hashlib
-ROOT=pathlib.Path(__file__).resolve().parent.parent
-for name,value in {'HF_HOME':ROOT/'.cache/huggingface','HF_HUB_CACHE':ROOT/'.cache/huggingface/hub','TMP':ROOT/'.cache/tmp','TEMP':ROOT/'.cache/tmp','XDG_CACHE_HOME':ROOT/'.cache','MPLCONFIGDIR':ROOT/'.cache/matplotlib','PYTHONPYCACHEPREFIX':ROOT/'.cache/pycache'}.items():os.environ[name]=str(value)
+ROOT=pathlib.Path(__file__).resolve().parent.parent;DATA=pathlib.Path(os.environ.get('OPENCLIP_DATA') or ROOT)
+for name,value in {'HF_HOME':DATA/'.cache/huggingface','HF_HUB_CACHE':DATA/'.cache/huggingface/hub','TMP':DATA/'.cache/tmp','TEMP':DATA/'.cache/tmp','XDG_CACHE_HOME':DATA/'.cache','MPLCONFIGDIR':DATA/'.cache/matplotlib','PYTHONPYCACHEPREFIX':DATA/'.cache/pycache'}.items():os.environ[name]=str(value)
 os.environ['HF_HUB_DISABLE_SYMLINKS_WARNING']='1'
 def event(**kw):print(json.dumps(kw,ensure_ascii=False),flush=True)
 def write_json_atomic(output,value):
@@ -177,8 +177,8 @@ def main():
     ap.add_argument('--draft',action='store_true',help='fast pass for finding moments: no word alignment, greedy decoding')
     ap.add_argument('--regions',help='JSON list of {start,end}: transcribe only these stretches')
     ap.add_argument('--threads',type=int,default=4);a=ap.parse_args()
-    from faster_whisper import WhisperModel
-    import numpy as np
+    sys.path.insert(0,str(ROOT/'workers'))
+    import gpu
     event(stage='transcribe',progress=0,message='Checking local speech audio and saved progress')
     with open(a.audio,'rb') as source:fingerprint=hashlib.file_digest(source,'sha256').hexdigest()
     full=load_audio(a.audio);samples=full;regions=None
@@ -189,18 +189,28 @@ def main():
         if not regions:raise RuntimeError('No stretches of the stream to transcribe')
         samples=join_regions(full,regions);identity['regions']=regions
     event(stage='transcribe',progress=0,message=f'Loading {a.model}; first use may download a model')
-    local=ROOT/'.cache/models'/a.model
-    model=WhisperModel(str(local) if (local/'model.bin').exists() else a.model,device='cpu',compute_type='int8',cpu_threads=max(1,min(16,a.threads)),num_workers=1,download_root=str(ROOT/'.cache/huggingface/hub'))
-    if a.draft:
-        # Draft pass: faster-whisper's batched pipeline decodes several speech chunks at once. Measured on a real
-        # stream it drafted 30 min of audio in 46 s, against 159 s unbatched (and 120 s with three processes).
-        # Not used for the final pass: there it found ~9% fewer words than the standard decoder.
-        from faster_whisper import BatchedInferencePipeline
-        model=DraftModel(BatchedInferencePipeline(model=model))
-    # FFmpeg already decoded this canonical PCM file. Pass its samples directly;
-    # newer PyAV releases removed a file-decoder keyword used by faster-whisper.
+    local=DATA/'.cache/models'/a.model
+    source=str(local) if (local/'model.bin').exists() else a.model
     checkpoint=pathlib.Path(a.output).with_suffix('.checkpoint.json')
-    out=transcribe_with_checkpoint(model,samples,checkpoint,identity,min_words=max(0,a.min_words),draft=a.draft)
+    def attempt(device=None):
+        model,used=gpu.load_whisper(source,a.threads,str(DATA/'.cache/huggingface/hub'),device,note=lambda m:event(stage='transcribe',progress=0,message=m))
+        event(stage='transcribe',progress=0,message=f"Transcribing on the {'graphics card' if used=='cuda' else 'CPU'}")
+        if a.draft:
+            # Draft pass: faster-whisper's batched pipeline decodes several speech chunks at once. Measured on a real
+            # stream it drafted 30 min of audio in 46 s, against 159 s unbatched (and 120 s with three processes).
+            # Not used for the final pass: there it found ~9% fewer words than the standard decoder.
+            from faster_whisper import BatchedInferencePipeline
+            model=DraftModel(BatchedInferencePipeline(model=model))
+        # FFmpeg already decoded this canonical PCM file. Pass its samples directly;
+        # newer PyAV releases removed a file-decoder keyword used by faster-whisper.
+        try:return transcribe_with_checkpoint(model,samples,checkpoint,identity,min_words=max(0,a.min_words),draft=a.draft)
+        except RuntimeError as e:
+            # Out of video memory (a game is open, say): the CPU carries on from the saved checkpoint.
+            if used!='cuda' or not any(k in str(e).lower() for k in ('cuda','out of memory','cublas','cudnn')):raise
+            event(stage='transcribe',progress=0,message='The graphics card ran out of room; continuing on the CPU')
+        del model
+        return attempt('cpu')
+    out=attempt()
     if regions:out=to_stream_time(out,regions);out['duration']=len(full)/16000;out['coverage']=[[r['start'],r['end']] for r in regions]
     if a.draft:out['draft']=True
     # Loudness always covers the whole stream, even when only parts of it were transcribed.

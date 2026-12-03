@@ -1,4 +1,4 @@
-import fs from 'node:fs';import path from 'node:path';import {run} from './process.mjs';import {ROOT} from './config.mjs';
+import fs from 'node:fs';import path from 'node:path';import {run} from './process.mjs';import {ROOT,CACHE} from './config.mjs';
 // Custom thumbnails for main videos: one 1280x720 frame, optionally with big outlined text in the title font.
 const FONTS=path.join(ROOT,'assets','fonts');
 const assText=t=>String(t||'').replace(/[{}\\]/g,'').replace(/\s+/g,' ').trim().toUpperCase();
@@ -14,7 +14,7 @@ async function frameInfo(file,options){const r=await run('ffprobe',['-v','error'
 export async function renderThumbnail(video,output,{time=0,text='',signal}={}){
  const meta=await frameInfo(video,{signal}),at=Math.max(0,Math.min(Number(time)||0,Math.max(0,meta.duration-.1)));
  // Temp files stay on this drive under .cache, so the fonts path can be relative (no "E:" colon in the filter).
- const temps=path.join(ROOT,'.cache','thumbnails');fs.mkdirSync(temps,{recursive:true});const work=fs.mkdtempSync(path.join(temps,'t-')),ass=path.join(work,'text.ass');
+ const temps=path.join(CACHE,'thumbnails');fs.mkdirSync(temps,{recursive:true});const work=fs.mkdtempSync(path.join(temps,'t-')),ass=path.join(work,'text.ass');
  try{
   const wide=meta.width>meta.height,fit=wide?'scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720':'split=2[bg][fg];[bg]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,boxblur=24:2[b];[fg]scale=1280:720:force_original_aspect_ratio=decrease[f];[b][f]overlay=(W-w)/2:(H-h)/2';
   let filter=`${fit},setsar=1`;

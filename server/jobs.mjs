@@ -1,7 +1,7 @@
 import fs from 'node:fs';import path from 'node:path';import {randomUUID} from 'node:crypto';import {EventEmitter} from 'node:events';import {WORK} from './config.mjs';import {validateOptions} from './options.mjs';
 import {writeJsonAtomic,replaceFile} from './atomic.mjs';import {EDIT_TEMPLATES} from './templates.mjs';import {creatorOf} from './creators.mjs';
 // Moment shapes of the templates that pick their own kind of moment, so the web app checks lengths the same way.
-const MOMENTS=Object.fromEntries(EDIT_TEMPLATES.filter(t=>t.moment).map(t=>[t.id,t.moment]));
+const moments=()=>Object.fromEntries(EDIT_TEMPLATES.filter(t=>t.moment).map(t=>[t.id,t.moment]));
 export class JobStore extends EventEmitter{
  constructor(root=WORK){super();this.root=root;fs.mkdirSync(root,{recursive:true});this.purgeDeleted();}
  folder(id){if(!/^[a-f0-9-]{36}$/.test(id))throw new Error('Invalid job ID');return path.join(this.root,id);}
@@ -22,4 +22,4 @@ export class JobStore extends EventEmitter{
   if(j.more?.status==='running')this.update(j.id,{more:{...j.more,status:'stopped'}});
   const stuck=(j.clips||[]).some(c=>c.render);if(stuck){const fresh=this.get(j.id);this.update(j.id,{clips:fresh.clips.map(c=>{if(!c.render)return c;const {render:_,...rest}=c;return {...rest,dirty:true};})});}}}
 }
-export function publicJob(job){const {sourcePath,musicPath,source,...safe}=job;return {...safe,source:{type:source.type,kind:source.kind||'video',name:source.name||'',url:source.url||'',section:source.section||null},sourceUrl:sourcePath?`/api/jobs/${job.id}/source`:null,creator:(({name,platform})=>({name,platform}))(creatorOf(job)),moments:MOMENTS};}
+export function publicJob(job){const {sourcePath,musicPath,source,...safe}=job;return {...safe,source:{type:source.type,kind:source.kind||'video',name:source.name||'',url:source.url||'',section:source.section||null},sourceUrl:sourcePath?`/api/jobs/${job.id}/source`:null,creator:(({name,platform})=>({name,platform}))(creatorOf(job)),moments:moments()};}

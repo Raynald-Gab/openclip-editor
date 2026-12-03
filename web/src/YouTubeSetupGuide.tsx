@@ -5,7 +5,7 @@ import {Check,ExternalLink,TriangleAlert,ChevronRight} from 'lucide-react';
 // 15549945, 15549257). The Personal setup page (console.cloud.google.com/auth/overview/personal) makes the project and
 // a Desktop client in one go; Personal apps need no test users, show no "unverified app" screen and don't expire
 // every 7 days. The same guide, longer, is docs/YOUTUBE-SETUP.md.
-export const FULL_GUIDE='https://github.com/jaspher19/open-clip-editor/blob/master/docs/YOUTUBE-SETUP.md';
+export const FULL_GUIDE='https://github.com/Raynald-Gab/openclip-editor/blob/main/docs/YOUTUBE-SETUP.md';
 const PERSONAL='https://console.cloud.google.com/auth/overview/personal';
 const API='https://console.cloud.google.com/apis/library/youtube.googleapis.com';
 

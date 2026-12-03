@@ -136,3 +136,21 @@ Other templates keep the minute-long moments. The 10 s minimum also applies to m
 **AI judge** (`server/meme-judge.mjs`): for a meme template with the local picker and any AI key (the `METADATA_AI` chain: Gemini, Groq, then Claude), the local picker proposes 30 format-shaped candidates across the stream. The AI reads them (about 4k tokens) and returns the best 8–12, each with a start, a payoff, an end and a reason. Its times snap to words, end on a whole sentence, and must fit the shape (skull endings end within 4 s of the payoff); otherwise the local window is kept with the AI's payoff. The job records `aiMoments: {status, provider, model, pool, error?}`. A failed AI call retries once with half the pool, then keeps the local ranking. A too-large reply (HTTP 413) fails over like a busy one.
 
 Skull Ending also sets `hookPosition: "middle"`: the title block is centred at 47% height, and captions start once it ends.
+
+## Text layers, framing moments and looks
+
+`clip.settings` also holds `textLayers`, `momentFrames`, `captionLook` and `hookLook`. The model, limits and maths are in `web/src/layers.mjs`, used by both the preview and the export; `server/layers.mjs` draws them.
+
+- Times are source seconds. `null` means the clip's own start or end. `rel:true` marks a template layer, timed from the clip's start. Switching template replaces `rel` layers and keeps the owner's own.
+- White Editorial ignores `layout:'fit'` moments, because it already shows the whole picture.
+- `boxblur` breaks the NV12 frames that GPU decoding produces: always put `format=yuv420p` before it.
+- `GET|POST /api/my-templates`, `PUT|DELETE /api/my-templates/:id` (`{name,description,base,settings}`), and `GET|PUT /api/hardware` (`{mode:'auto'|'cpu'}`).
+
+## Pieces, media, layout and campaign rules
+
+- `pieces=[{start,end,speed}]` is the clip's footage in play order, in source seconds. `start`, `end` and `cuts` are derived from it. `arrange` in `web/src/layers.mjs` feeds both the preview and the export.
+- `mediaLayers` are pictures, videos and sounds from `work/media-library` (`server/media.mjs`, `/api/media`). Pictures and videos are drawn over the footage and under the captions and texts.
+- `wrap:true` on a layer: it covers everything played between its two source times, across reordered footage.
+- `canvas={x,y,w,bg}` is used by framing `free`; `adjust` is the colour adjustment; `clipVolume` is the clip's own sound.
+- `PUT /api/jobs/:id/campaign {text}` sets the rules, read without AI in `server/campaign-local.mjs`. Empty text turns them off. `campaignChecks` holds the owner's ticks for a clip.
+- `groupWords` in `web/src/layers.mjs` decides which words share a caption, for the preview and the export.

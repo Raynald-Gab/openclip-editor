@@ -2,6 +2,7 @@
 // them back to back. Framing: fill or fit the chosen shape, or a camera + gameplay layout (two boxes cut from the
 // source, each placed on the output). Text the owner typed is drawn in the browser (the same canvas as the preview,
 // so fonts and sizes match exactly) and laid over the whole video as one transparent PNG.
+import {encode} from './hardware.mjs';
 import fs from 'node:fs';import path from 'node:path';
 import {run,probe,filterScriptArgs} from './process.mjs';import {ensureSection} from './remote.mjs';
 import {validBox} from '../web/src/logic.mjs';
@@ -110,7 +111,7 @@ export function frameFilter(input,output,{width,height,framing,layout,duration=1
   lines.push(`[${o}bg][${o}${first[0]}]overlay=${first[1].x}:${first[1].y}:eof_action=pass[${o}l]`,`[${o}l][${o}${second[0]}]overlay=${second[1].x}:${second[1].y}:eof_action=pass,format=yuv420p[${o}]`);
   return lines;
  }
- if(framing==='fit')return [`[${input}]fps=30,split=2[${output}b][${output}f]`,`[${output}b]scale=${size}:force_original_aspect_ratio=increase,crop=${size},boxblur=24:2[${output}bg]`,`[${output}f]scale=${size}:force_original_aspect_ratio=decrease[${output}fg]`,`[${output}bg][${output}fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[${output}]`];
+ if(framing==='fit')return [`[${input}]fps=30,split=2[${output}b][${output}f]`,`[${output}b]scale=${size}:force_original_aspect_ratio=increase,crop=${size},scale=iw/4:ih/4,format=yuv420p,boxblur=6:2,scale=${size}:flags=bilinear[${output}bg]`,`[${output}f]scale=${size}:force_original_aspect_ratio=decrease[${output}fg]`,`[${output}bg][${output}fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[${output}]`];
  return [`[${input}]fps=30,scale=${size}:force_original_aspect_ratio=increase,crop=${size},setsar=1,format=yuv420p[${output}]`];
 }
 
@@ -144,7 +145,7 @@ export async function renderCut(job,folder,{id,segments,format,quality=1080,fram
  let caps=null;if(captions){const parts=await words(job,folder,segments,{signal});fs.writeFileSync(path.join(work,`${id}.ass`),captionsAss(parts,segments,captions,CUT_FORMATS[format]));caps={file:`cuts/${id}.ass`,fontsdir:path.relative(folder,path.join(ROOT,'web','public','fonts')).split(path.sep).join('/')};}
  fs.writeFileSync(graph,cutGraph(segments,{width,height,framing,layout,overlay:!!overlay,captions:caps}));
  try{
-  await runCommand('ffmpeg',['-hide_banner','-nostdin','-y',...inputs,...await filterScriptArgs(graph),'-map','[v]','-map','[a]','-t',total.toFixed(3),'-c:v','libx264','-preset',preset,'-crf',String(crf),'-threads','4','-c:a','aac','-b:a','160k','-ar','48000','-ac','2','-movflags','+faststart','-progress','pipe:1','-nostats',temp],{cwd:folder,signal,timeout:0,idleTimeout:10*60*1000,logFile:path.join(work,`${id}.log`),onLine:line=>{const m=line.match(/^out_time_us=(\d+)/);if(m)onProgress?.(Math.min(1,Number(m[1])/1e6/Math.max(.1,total)));}});
+  const script=await filterScriptArgs(graph);await encode(({video,filterThreads})=>['-hide_banner','-nostdin','-y',...inputs,...script,'-map','[v]','-map','[a]','-t',total.toFixed(3),...video,'-filter_complex_threads',filterThreads,'-c:a','aac','-b:a','160k','-ar','48000','-ac','2','-movflags','+faststart','-progress','pipe:1','-nostats',temp],{crf,preset,runCommand},{cwd:folder,signal,timeout:0,idleTimeout:10*60*1000,logFile:path.join(work,`${id}.log`),onLine:line=>{const m=line.match(/^out_time_us=(\d+)/);if(m)onProgress?.(Math.min(1,Number(m[1])/1e6/Math.max(.1,total)));}});
   const meta=await probeFile(temp,{signal});if(meta.width!==width||meta.height!==height)throw new Error('The cut came out in the wrong size');
   fs.renameSync(temp,out);
   // The highest source resolution used, for the export's upscaling notice.

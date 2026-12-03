@@ -14,6 +14,6 @@ export default function CampaignCard({campaign}:{campaign:NonNullable<Job['campa
    {r.titleRules&&<li><b>Titles</b>{r.titleRules}</li>}
   </ul>
   {!!campaign.applied?.length&&<p className="campaign-applied">Applied: {campaign.applied.join(' · ')}</p>}
-  <small>The AI picked moments against these rules ({campaign.provider||'AI'}). Check each clip against the campaign before you submit it.</small>
+  <small>{campaign.provider==='without AI'?'Read without AI: length, shape and tags are applied, the rest is yours to check.':`The AI picked moments against these rules (${campaign.provider||'AI'}).`} Check each clip against the campaign before you submit it.</small>
  </div></section>;
 }

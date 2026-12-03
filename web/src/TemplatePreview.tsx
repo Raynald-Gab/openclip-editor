@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react';import {Loader2,SkipBack,SkipForward,Download,Play,Pause,Volume2,VolumeX,Maximize} from 'lucide-react';import type {EditTemplate,ReferenceSample,ReferenceCue} from './types';
 const stamp=(t:number)=>`${Math.floor(t/60)}:${(t%60).toFixed(3).padStart(6,'0')}`;
-export default function TemplatePreview({template,compact=false}:{template:EditTemplate;compact?:boolean}){
+/** Your own templates have no recorded demo: the live preview and the card art show them. */
+export default function TemplatePreview(props:{template:EditTemplate;compact?:boolean}){return props.template.custom?null:<SamplePlayer {...props}/>;}
+function SamplePlayer({template,compact=false}:{template:EditTemplate;compact?:boolean}){
  const [reference,setReference]=useState<ReferenceSample|null>(template.reference||null),[mode,setMode]=useState(template.referenceUrl?'reference':'template'),[time,setTime]=useState(0),[playing,setPlaying]=useState(false),[muted,setMuted]=useState(false),[error,setError]=useState(''),[timeline,setTimeline]=useState<{observations:ReferenceCue[];notes:string[]}>({observations:[],notes:[]});const video=useRef<HTMLVideoElement>(null),original=mode==='reference'&&!!reference?.available;const fps=original?reference?.fps||30:30;
  useEffect(()=>{if(!template.referenceUrl)return;let live=true;const refresh=async()=>{const r=await fetch(`/api/templates/${template.id}/reference`);if(r.ok&&live){const info=await r.json();setReference(info);}};refresh().catch(()=>{});const timer=setInterval(()=>refresh().catch(()=>{}),2000);return()=>{live=false;clearInterval(timer);};},[template.id]);
  useEffect(()=>{if(!reference?.available)return;let live=true;fetch(reference.timelineUrl).then(r=>r.json()).then(d=>{if(live)setTimeline(d);}).catch(()=>{});return()=>{live=false;};},[reference?.available,template.id]);

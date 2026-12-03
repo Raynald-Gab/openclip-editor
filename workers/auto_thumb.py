@@ -10,8 +10,8 @@ and sharpness; the person is cut out with the MediaPipe Selfie Segmenter (both A
 chosen. Without a usable face the thumbnail is gameplay and text only.
 """
 import json,math,os,pathlib,sys
-ROOT=pathlib.Path(__file__).resolve().parent.parent
-MODELS=ROOT/'.cache'/'models'/'face'
+ROOT=pathlib.Path(__file__).resolve().parent.parent;DATA=pathlib.Path(os.environ.get('OPENCLIP_DATA') or ROOT)
+MODELS=DATA/'.cache'/'models'/'face'
 W,H=1280,720
 
 def read_frames(cv2,video,shift,times):
@@ -179,7 +179,7 @@ def draw_text(np,Image,ImageDraw,ImageFont,canvas,spec,side,face_box):
 
 def main():
     spec=json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))
-    os.environ.setdefault('MPLCONFIGDIR',str(ROOT/'.cache/matplotlib'))
+    os.environ.setdefault('MPLCONFIGDIR',str(DATA/'.cache/matplotlib'))
     import cv2,numpy as np,mediapipe as mp
     from PIL import Image,ImageDraw,ImageFont
     times=sorted(set(round(t,2) for t in spec['times']))

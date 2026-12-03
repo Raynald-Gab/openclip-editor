@@ -108,6 +108,6 @@ When something fails, OpenClip and the page that opens after you sign in to Goog
 | The **Connect YouTube** button is greyed out | No JSON has been saved yet. | Do Step 4 first. |
 | The Google tab says **"This site can't be reached"** after you allow access | OpenClip was closed, or runs on a different address. | Keep OpenClip running, open it at the address `npm start` printed (usually `http://localhost:5173`), and connect again from there. |
 
-Still stuck? [Open an issue](https://github.com/jaspher19/open-clip-editor/issues) and include the exact message. Never post your JSON file or its secret.
+Still stuck? [Open an issue](https://github.com/Raynald-Gab/openclip-editor/issues) and include the exact message. Never post your JSON file or its secret.
 
 *Steps checked against Google's help pages for the Google Auth Platform: [Get started](https://support.google.com/cloud/answer/15544987), [Audience](https://support.google.com/cloud/answer/15549945) and [Clients](https://support.google.com/cloud/answer/15549257).*

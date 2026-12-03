@@ -20,7 +20,7 @@ export function outputLength(start,end,cuts=[],parts=[]){
 export function validateClipEdits(body,clip,{duration=Infinity}={}){
  const out={},start=clip.start,end=clip.end;
  if(body.cuts!==undefined){
-  const cuts=ranges(body.cuts,'cuts',40);
+  const cuts=ranges(body.cuts,'cuts',120);
   cuts.forEach((c,i)=>{if(c.end-c.start<.1)fail('Each cut must be at least 0.1 seconds');if(c.start<start-.01||c.end>end+.01)fail('Cuts must sit inside the clip');if(i&&c.start<cuts[i-1].end)fail('Cuts must not overlap');});
   if(outputLength(start,end,cuts)<1)fail('The cuts remove the whole clip');
   out.cuts=cuts;

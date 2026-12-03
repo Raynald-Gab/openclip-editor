@@ -16,10 +16,14 @@
     "lint": "node scripts/lint.mjs",
     "build": "tsc -p web/tsconfig.json && vite build --config web/vite.config.ts",
     "dev": "node scripts/dev.mjs",
+    "setup:gpu": "node scripts/setup-gpu.mjs",
     "setup:faces": "node scripts/setup-faces.mjs",
     "package:source": "node scripts/package-source.mjs",
     "automate": "node scripts/automation-cli.mjs",
-    "setup:references": "node scripts/prepare-references.mjs"
+    "setup:references": "node scripts/prepare-references.mjs",
+    "shortcut": "node scripts/make-shortcut.mjs",
+    "desktop": "electron .",
+    "installer": "node scripts/build-installer.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",
@@ -37,8 +41,58 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
     "playwright": "^1.64.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.5"
+  },
+  "main": "desktop/main.cjs",
+  "author": "OpenClip",
+  "build": {
+    "appId": "local.openclip.editor",
+    "productName": "OpenClip",
+    "asar": false,
+    "npmRebuild": false,
+    "directories": {
+      "output": "release",
+      "buildResources": "desktop"
+    },
+    "files": [
+      "desktop/main.cjs",
+      "server/**",
+      "workers/*.py",
+      "!workers/test_*",
+      "presets/**",
+      "assets/**",
+      "web/dist/**",
+      "web/src/*.mjs",
+      ".env.example",
+      "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": ".cache/installer/python",
+        "to": "python"
+      },
+      {
+        "from": ".cache/installer/bin",
+        "to": "bin"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "desktop/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "OpenClip",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "OpenClip-Setup-${version}.${ext}"
+    }
   }
 }

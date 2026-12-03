@@ -55,6 +55,7 @@ test('video cutter: the layout and the text layer are checked',()=>{
  const cut=validateCut({segments:[{start:0,end:5}],format:'shorts',framing:'split',layout:defaultLayout('shorts'),overlay:png(1080),texts:[{id:'a',text:'Hi'}]},60);
  assert.equal(cut.framing,'split');assert.ok(cut.layout.camOnTop);assert.equal(cut.overlay.length,33);assert.deepEqual(cut.texts,[{id:'a',text:'Hi'}]);
 });
+process.env.OPENCLIP_DEVICE='cpu';// this test reads the x264 quality numbers
 test('video cutter: export quality sets the size (2K is 1440 × 2560 / 2560 × 1440) and fetches 1440p parts',async()=>{
  const {cutSize,renderCut}=await import('../server/cut.mjs'),{formatFor}=await import('../server/remote.mjs');
  assert.deepEqual(cutSize('shorts',1440),{width:1440,height:2560});assert.deepEqual(cutSize('video',1440),{width:2560,height:1440});assert.deepEqual(cutSize('video',720),{width:1280,height:720});assert.deepEqual(cutSize('shorts',1080),{width:1080,height:1920});

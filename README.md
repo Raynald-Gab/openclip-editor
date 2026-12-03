@@ -1,5 +1,7 @@
 # OpenClip
 
+> A modified version of [Open Clip Editor](https://github.com/jaspher19/open-clip-editor) by **Jaspher Tampos** (MIT license). It adds GPU support, a full-screen timeline editor, free layouts, editable templates, campaign rules without AI and a Windows desktop icon. The tips below go to the original author.
+
 Turn a long stream, a podcast or any recording into captioned, edited Shorts (9:16) or regular videos (16:9), on your own computer.
 
 Paste a public YouTube, Twitch or Kick link (a past broadcast, a clip, or a YouTube or Twitch stream that is still live) or drop in a video file. OpenClip transcribes it locally, finds the best moments, edits each one with the template you choose, and exports ready-to-post MP4s. If you want, it also writes titles with AI and schedules the uploads to your YouTube channel.
@@ -70,7 +72,7 @@ All three clips were made by OpenClip from one 12-minute film, *Tears of Steel* 
 
 You need four programs. Install them once, and make sure each one is on your `PATH`.
 
-OpenClip is developed and tested on Windows 11; macOS and Linux should work but are less tested. No graphics card is needed. Plan for about 10 GB of free disk space.
+OpenClip is developed and tested on Windows 11; macOS and Linux should work but are less tested. No graphics card is needed, but one speeds things up (see [CPU and GPU](#cpu-and-gpu)). Plan for about 10 GB of free disk space.
 
 | Program | Version | Where to get it |
 | --- | --- | --- |
@@ -124,8 +126,8 @@ You should see Node `v24.x` and a line containing `ass`. The `ffmpeg-full` packa
 
 ```bash
 cd ~
-git clone https://github.com/jaspher19/open-clip-editor.git
-cd open-clip-editor
+git clone https://github.com/Raynald-Gab/openclip-editor.git
+cd openclip-editor
 npm ci --cache .cache/npm
 npm run setup
 npm run build
@@ -140,7 +142,7 @@ Setup uses `uv` to create the project's Python 3.12 environment and install the 
 
 ```bash
 export PATH="$(brew --prefix node@24)/bin:$(brew --prefix ffmpeg-full)/bin:$PATH"
-cd ~/open-clip-editor
+cd ~/openclip-editor
 npm start
 ```
 
@@ -196,8 +198,8 @@ None of these need a GPU, and yt-dlp uses your Node.js for YouTube, so you don't
 ## 2. Download and set up
 
 ```powershell
-git clone https://github.com/jaspher19/open-clip-editor.git
-cd open-clip-editor
+git clone https://github.com/Raynald-Gab/openclip-editor.git
+cd openclip-editor
 npm ci --cache .cache/npm
 npm run setup          # creates .venv and installs the Python workers (faster-whisper, yt-dlp)
 npm run setup:faces    # optional: face-follow framing model
@@ -212,6 +214,10 @@ npm start
 ```
 
 Open **<http://localhost:5173>** in your browser. Leave the terminal open while you use the app; press `Ctrl+C` to stop it.
+
+**Windows, without a terminal:** run `npm run shortcut` once. It puts an **OpenClip** icon on the desktop and in the Start menu. The icon starts the server hidden and opens the app in its own Microsoft Edge window (no account, no sync); closing the window stops the server once no video is being made. Run the command again if you move this folder: the icon opens OpenClip from here. If it does not start, look in `.cache/app.log`.
+
+`npm run installer` (an Electron setup file) is experimental and has not been finished or tested: the file is not code-signed, and Smart App Control blocks unsigned apps on Windows 11.
 
 The first transcription downloads the Whisper model you picked (the `small.en` default is about 0.5 GB). On a CPU, transcribing an hour of video takes several minutes or more.
 
@@ -229,6 +235,33 @@ OpenClip downloads (or uploads), transcribes, finds the moments and edits every 
 - Add effects on the timeline: zoom, shake, flash, freeze, replay, sound, pop text and *ACTION* labels.
 - Swap a clip for the next-best moment, or pick a range yourself on the stream timeline.
 - Press **Save** and the new video is made in the background (**Save without updating the video** keeps a draft). Then download the MP4 (with SRT captions and a title file), or all clips as a ZIP.
+
+## CPU and GPU
+
+OpenClip uses the CPU and the GPU together when it finds a video card that works, and only the CPU otherwise.
+
+- **Video encoding:** NVIDIA NVENC, AMD AMF, Intel Quick Sync or Apple VideoToolbox, found with a real test encode. The CPU still draws the captions and effects.
+- **Speech recognition:** NVIDIA cards only. Run `npm run setup:gpu` once to install the CUDA libraries.
+- **Two clips at once** when there is a GPU and at least 8 CPU threads.
+
+If a GPU step fails, the CPU takes over by itself. Choose **CPU + GPU** or **CPU only** in the top bar (hover it to see what each step uses), or set `OPENCLIP_DEVICE=auto` or `cpu` in `.env`.
+
+## The clip editor
+
+Press **Edit** on a clip. Everything is in one full-screen editor: tools on the left, the preview in the middle, the selected item's settings on the right and the timeline below.
+
+- **Timeline:** Split (`Ctrl+B`), drag a piece to reorder it, drag its ends to trim, change its speed. `Ctrl`+wheel zooms. Drag a bar to move any layer, its ends to change the timing.
+- **Media and Audio:** drop pictures, videos and sounds on the window or the timeline. Drag, resize and turn them on the preview. Copies are kept in `work/media-library`.
+- **Text:** add text, drag it on the preview, double-click to type. **Frame this moment** zooms on a spot or shows the whole picture for a while.
+- **Layout:** pick a layout, or **Free** to place and size the video yourself. **Adjust** has brightness, contrast, saturation and volume.
+- **Captions, Effects, Templates and Details:** as elsewhere in OpenClip. **Save** keeps the edit, **Export** makes the video.
+- **Rules (optional):** paste campaign rules for this project and check the clip against them. No AI key is needed. Empty or off means no rules.
+
+There are no keyframes, transitions between pieces, volume per piece or audio waveforms yet.
+
+## Your own templates
+
+**Style & hook → Customize** (and the new project page) has every look setting: captions, hook, layout, color, watermark and effects. Name it and choose **Save as new template**. It keeps your text layers and framing moments too, and appears under **My templates**. You can update, rename, delete, export and import templates. They are saved in `work/my-templates.json`.
 
 ## Templates
 

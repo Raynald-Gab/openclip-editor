@@ -1,7 +1,7 @@
 // Plain-language explanations for what Google says during YouTube setup and uploads. Each names the cause and the fix
 // as the user sees it (docs/YOUTUBE-SETUP.md has the same list with more detail).
 
-export const SETUP_GUIDE='https://github.com/jaspher19/open-clip-editor/blob/master/docs/YOUTUBE-SETUP.md';
+export const SETUP_GUIDE='https://github.com/Raynald-Gab/openclip-editor/blob/main/docs/YOUTUBE-SETUP.md';
 
 const FIXES={
  // OAuth (sign-in) errors

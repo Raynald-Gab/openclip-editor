@@ -1,4 +1,4 @@
-import {EDIT_TEMPLATES,captionFont} from './templates.mjs';
+import {EDIT_TEMPLATES,captionFont} from './templates.mjs';import {cleanTexts,cleanFrames,cleanCaptionLook,cleanHookLook,cleanPieces,cleanMedia,cleanCanvas,cleanAdjust} from '../web/src/layers.mjs';
 import {validBox,SPLIT_MIN,SPLIT_MAX} from './stack.mjs';import {stripLinks} from './onscreen.mjs';
 export const MUSIC_NAME=/^(?!\.)[\w ().,'&-]{1,120}\.(?:mp3|wav|m4a|aac|ogg|flac)$/i;
 export const RETIRED_TEMPLATES=['impact','podcast','explain','story','gaming'];
@@ -6,9 +6,11 @@ export function validateOptions(input={}){
  if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Invalid options');
  // Retired templates (no reference video): saved projects keep their stored look as a custom edit.
  if(RETIRED_TEMPLATES.includes(input.editTemplate))input={...input,editTemplate:'custom'};
+ // One of the owner's own templates that was deleted since: the stored settings already hold its look.
+ if(/^my-/.test(String(input.editTemplate))&&!EDIT_TEMPLATES.some(t=>t.id===input.editTemplate))input={...input,editTemplate:'custom'};
  const template=input.editTemplate&&input.editTemplate!=='custom'?EDIT_TEMPLATES.find(t=>t.id===input.editTemplate):null;
  if(input.editTemplate&&input.editTemplate!=='custom'&&!template)throw new Error('Invalid edit template');
- const out={camBox:null,gameBox:null,stackSplit:null,camTakeover:'off',stackStyle:'panels',count:'auto',autoExport:true,minDuration:45,maxDuration:90,threshold:.6,padding:.12,style:'clean',picker:'heuristic',model:'small',language:'auto',punchIn:false,progressBar:false,faceTrack:false,framing:'center',musicEnabled:false,musicVolume:-29,editTemplate:'custom',font:'auto',accentColor:'auto',captionPosition:'lower',motionIntensity:'balanced',punchInterval:2.8,punchZoom:1.08,hookEnabled:false,hookText:'',hookDuration:2.8,titleMode:'persistent',contextText:'',seriesLabel:'',captionsEnabled:true,rankItems:[],rankActive:0,outputFormat:'shorts',captionReveal:'progressive',captionOffsetMs:0,vfx:'none',soundEffects:'off',soundVolume:-27,autoEffects:true,coldOpen:false,coldOpenSeconds:1.6,coldOpenAt:null,loopEnding:false,profanityAudio:'keep',cropX:null,musicTrack:'',letterboxAspect:'3:4',watermark:'',watermarkY:.82,flashColor:'auto',grade:'none',revealFx:false,cutFlash:false,tintFlashes:false,skullEnding:false,actionLabels:false,hookReveal:'pop',hookPosition:'top',keepPauses:false,scan:'auto',aiJudge:true,rawClip:false,campaign:'',autoHook:true,captionX:null,captionY:null,...template?.settings,...input};
+ const out={camBox:null,gameBox:null,stackSplit:null,camTakeover:'off',stackStyle:'panels',count:'auto',autoExport:true,minDuration:45,maxDuration:90,threshold:.6,padding:.12,style:'clean',picker:'heuristic',model:'small',language:'auto',punchIn:false,progressBar:false,faceTrack:false,framing:'center',musicEnabled:false,musicVolume:-29,editTemplate:'custom',font:'auto',accentColor:'auto',captionPosition:'lower',motionIntensity:'balanced',punchInterval:2.8,punchZoom:1.08,hookEnabled:false,hookText:'',hookDuration:2.8,titleMode:'persistent',contextText:'',seriesLabel:'',captionsEnabled:true,rankItems:[],rankActive:0,outputFormat:'shorts',captionReveal:'progressive',captionOffsetMs:0,vfx:'none',soundEffects:'off',soundVolume:-27,autoEffects:true,coldOpen:false,coldOpenSeconds:1.6,coldOpenAt:null,loopEnding:false,profanityAudio:'keep',cropX:null,musicTrack:'',letterboxAspect:'3:4',watermark:'',watermarkY:.82,flashColor:'auto',grade:'none',revealFx:false,cutFlash:false,tintFlashes:false,skullEnding:false,actionLabels:false,hookReveal:'pop',hookPosition:'top',keepPauses:false,scan:'auto',aiJudge:true,rawClip:false,campaign:'',autoHook:true,captionX:null,captionY:null,captionLook:null,hookLook:null,textLayers:[],momentFrames:[],mediaLayers:[],pieces:null,canvas:null,adjust:null,clipVolume:1,campaignChecks:[],...template?.settings,...input};
  if(out.count!=='auto'&&(!Number.isInteger(out.count)||out.count<3||out.count>24))throw new Error('Invalid count: expected auto or 3–24');
  for(const [key,min,max] of [['minDuration',20,90],['maxDuration',20,90],['threshold',.2,2],['padding',.04,.25]])if(typeof out[key]!=='number'||!Number.isFinite(out[key])||out[key]<min||out[key]>max)throw new Error(`Invalid ${key}: expected ${min}–${max}`);
  if(out.minDuration>out.maxDuration)throw new Error('Invalid duration range');
@@ -26,6 +28,12 @@ export function validateOptions(input={}){
  out.contextText=stripLinks(out.contextText);if(typeof out.hookText==='string')out.hookText=stripLinks(out.hookText);
  // Dragged caption position (shares of the frame); null keeps the captionPosition preset.
  for(const [k,min,max] of [['captionX',.15,.85],['captionY',.05,.95]])if(out[k]!==null&&(typeof out[k]!=='number'||!Number.isFinite(out[k])))throw new Error(`Invalid ${k}`);else if(out[k]!==null)out[k]=+Math.min(max,Math.max(min,out[k])).toFixed(4);
+ // Text layers, moment framing and the caption/hook look (web/src/layers.mjs).
+ out.textLayers=cleanTexts(out.textLayers??[]);out.momentFrames=cleanFrames(out.momentFrames??[]);out.captionLook=cleanCaptionLook(out.captionLook);out.hookLook=cleanHookLook(out.hookLook);
+ // The timeline editor: added media, pieces (splits, speed, order), free layout, colour and clip volume.
+ out.mediaLayers=cleanMedia(out.mediaLayers??[]);out.pieces=cleanPieces(out.pieces);out.canvas=cleanCanvas(out.canvas);out.adjust=cleanAdjust(out.adjust);
+ if(typeof out.clipVolume!=='number'||!(out.clipVolume>=0&&out.clipVolume<=2))throw new Error('Invalid clipVolume: choose 0–2');
+ if(!Array.isArray(out.campaignChecks)||out.campaignChecks.length>60||out.campaignChecks.some(t=>typeof t!=='string'||t.length>240))throw new Error('Invalid campaign checks');
  if(typeof out.seriesLabel!=='string'||out.seriesLabel.length>24)throw new Error('Series label must be 24 characters or fewer');
  if(!Array.isArray(out.rankItems)||out.rankItems.length>5||out.rankItems.some(t=>typeof t!=='string'||t.length>60))throw new Error('Invalid rank items');
  if(!Number.isInteger(out.rankActive)||out.rankActive<0||out.rankActive>5)throw new Error('Invalid active rank');
@@ -35,7 +43,7 @@ export function validateOptions(input={}){
  if(!['off','subtle','balanced','punchy'].includes(out.motionIntensity))throw new Error('Invalid motion intensity');
  if(typeof out.hookText!=='string'||out.hookText.length>80)throw new Error('Keep the hook text to 80 characters');
  for(const [key,min,max]of [['punchInterval',1.5,8],['punchZoom',1,1.2],['hookDuration',1,5]])if(typeof out[key]!=='number'||!Number.isFinite(out[key])||out[key]<min||out[key]>max)throw new Error(`Invalid ${key}: choose ${min}–${max}`);
- if(!['center','face','fit','editorial','letterbox','stack'].includes(out.framing))throw new Error('Invalid framing');
+ if(!['center','face','fit','editorial','letterbox','stack','free'].includes(out.framing))throw new Error('Invalid framing');
  // Stacked facecam layout (server/stack.mjs): boxes are [x,y,w,h] shares of the source frame; null means automatic.
  for(const k of ['camBox','gameBox'])if(out[k]!==null&&!validBox(out[k]))throw new Error(`Invalid ${k}: use [x, y, width, height] inside the frame`);
  if(!['off','zoom'].includes(out.camTakeover))throw new Error('Invalid camTakeover');

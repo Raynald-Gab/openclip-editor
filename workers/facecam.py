@@ -12,8 +12,8 @@ Output: {found, box:[x,y,w,h] (0-1 of the frame), face:[x,y,w,h], method, hits, 
 `full` is true when the face fills much of the frame (a camera-only scene): there is nothing to stack.
 """
 import os,pathlib,argparse,json,math
-ROOT=pathlib.Path(__file__).resolve().parent.parent
-os.environ['MPLCONFIGDIR']=str(ROOT/'.cache/matplotlib')
+ROOT=pathlib.Path(__file__).resolve().parent.parent;DATA=pathlib.Path(os.environ.get('OPENCLIP_DATA') or ROOT)
+os.environ['MPLCONFIGDIR']=str(DATA/'.cache/matplotlib')
 
 W,H=960,540  # analysis size
 STILL=6.0    # grey levels: around a webcam face the picture changes less than this over time
@@ -166,7 +166,7 @@ def main():
     import cv2,numpy as np,mediapipe as mp
     from mediapipe.tasks import python
     from mediapipe.tasks.python import vision
-    model=ROOT/'.cache/models/face/blaze_face_short_range.tflite'
+    model=DATA/'.cache/models/face/blaze_face_short_range.tflite'
     if not model.exists():raise RuntimeError('Face model missing; run npm run setup:faces')
     cap=cv2.VideoCapture(a.video)
     if not cap.isOpened():raise RuntimeError('Cannot open the video for facecam detection')

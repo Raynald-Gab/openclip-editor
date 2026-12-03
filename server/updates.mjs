@@ -2,14 +2,14 @@
 import fs from 'node:fs';import path from 'node:path';
 import {run} from './process.mjs';import {ROOT} from './config.mjs';
 
-export const REPO_URL='https://github.com/jaspher19/open-clip-editor';
+export const REPO_URL='https://github.com/Raynald-Gab/openclip-editor';
 const git=(args,opts={})=>run('git',args,{cwd:ROOT,timeout:45000,...opts}).then(r=>String(r.stdout).trim());
 
 /** {status:'current'|'behind'|'ahead'|'diverged'|'unknown', current, latest, behind, ahead, commits, dependencies, dirty, message} */
 export async function checkUpdates({runGit=git}={}){
  if(!fs.existsSync(path.join(ROOT,'.git')))return {status:'unknown',message:'This copy was not downloaded with git, so it can’t check by itself. Download the newest version from GitHub.',repo:REPO_URL};
  try{
-  const upstream=await runGit(['rev-parse','--abbrev-ref','--symbolic-full-name','@{u}']).catch(()=>'origin/master');
+  const upstream=await runGit(['rev-parse','--abbrev-ref','--symbolic-full-name','@{u}']).catch(()=>'origin/main');
   await runGit(['fetch','--quiet',upstream.split('/')[0]||'origin']);
   const [current,latest]=await Promise.all([runGit(['rev-parse','--short','HEAD']),runGit(['rev-parse','--short',upstream])]);
   const [behind,ahead]=(await runGit(['rev-list','--left-right','--count',`${upstream}...HEAD`])).split(/\s+/).map(Number);

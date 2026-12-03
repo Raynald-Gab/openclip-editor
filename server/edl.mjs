@@ -1,3 +1,4 @@
+import {arrange} from '../web/src/layers.mjs';
 export function buildEdl(words,{start,end,threshold=.6,padding=.12,silences=[]}={}){
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw new Error('Invalid source range');
  const valid=words.filter(w=>Number.isFinite(w.start)&&Number.isFinite(w.end)&&w.end>w.start&&w.end>start&&w.start<end).sort((a,b)=>a.start-b.start);
@@ -25,7 +26,8 @@ export function clockEdl(spans,fps=30){let frame=0;return spans.map(s=>{const fr
 const isMain=s=>!s.kind||s.kind==='main';
 // Captions follow the main pass only: the cold-open teaser and slow-motion replays repeat words and show a label instead.
 export function retimeWords(words,edl){
- const result=[],mains=edl.filter(isMain);for(const w of words){const span=mains.find(s=>w.start>=s.start-.001&&w.end<=s.end+.001);if(!span)continue;const start=Math.max(0,span.outputStart+w.start-span.start),end=span.outputStart+w.end-span.start;if(end>start)result.push({...w,start,end});}return result;
+ const result=[],mains=edl.filter(isMain);for(const w of words){let span=mains.find(s=>w.start>=s.start-.001&&w.end<=s.end+.001);const mid=(w.start+w.end)/2;// A word the owner split through stays with the piece that holds most of it.
+  if(!span)span=mains.find(s=>s.piece!==undefined&&mid>=s.start&&mid<s.end);if(!span)continue;const v=span.speed||1,at=t=>span.outputStart+(Math.min(span.end,Math.max(span.start,t))-span.start)/v,start=Math.max(0,at(w.start)),end=at(w.end);if(end>start)result.push({...w,start,end});}return mains.some(s=>s.piece!==undefined)?result.sort((a,b)=>a.start-b.start):result;
 }
 /** Owner cuts inside [start,end]: merged, and shrunk so they never split a kept word; words mostly inside a cut go with it. */
 export function cleanCuts(cuts,words,{start,end}){
@@ -52,9 +54,9 @@ export function payoffTime(clip,options={}){const s=clip.start,e=clip.end,replay
 export function buildClipEdl(words,clip,options={},{silences=[]}={}){
  const opts={threshold:options.threshold??.6,padding:options.padding??.12,silences},ranges=[{start:clip.start,end:clip.end}];
  for(const p of (Array.isArray(clip.parts)?clip.parts:[]).slice(0,3))if(p&&finite(p.start)&&finite(p.end)&&p.end-p.start>=2&&p.end-p.start<=30)ranges.push({start:p.start,end:p.end});
- let list=[];for(const r of ranges){const inRange=words.filter(w=>w.end>r.start&&w.start<r.end),{cuts,words:kept}=cleanCuts(clip.cuts,inRange,r);// Keep pauses (gameplay, clip links): the whole range plays, so action while nobody talks is not trimmed away.
+ let list=[];for(const r of ranges){const inRange=words.filter(w=>w.end>r.start&&w.start<r.end),{cuts,words:kept}=options.pieces&&r===ranges[0]?{cuts:(clip.cuts||[]).filter(c=>c.end>c.start),words:inRange}:cleanCuts(clip.cuts,inRange,r);// Keep pauses (gameplay, clip links): the whole range plays, so action while nobody talks is not trimmed away.
   // Game action the picker kept (clip.keep): silent stretches where the game explodes stay in, not trimmed as pauses.
-  const base=options.keepPauses?[{start:r.start,end:r.end}]:withKeep(kept.length?buildEdl(kept,{start:r.start,end:r.end,...opts}):[],clip.keep,r);list.push(...subtract(base,cuts).map(s=>({start:s.start,end:s.end,kind:'main'})));}
+  const base=options.keepPauses?[{start:r.start,end:r.end}]:withKeep(kept.length?buildEdl(kept,{start:r.start,end:r.end,...opts}):[],clip.keep,r);const spans=subtract(base,cuts).map(s=>({start:s.start,end:s.end,kind:'main'}));list.push(...(r===ranges[0]?arrange(spans,options.pieces):spans));}
  if(!list.length)return [];
  // Loop ending: stop right after the last word, no trailing room tone, so the Short wraps straight into its start.
  if(options.loopEnding){const last=list.at(-1),word=words.filter(w=>w.start<last.end&&w.end>last.start).at(-1);if(word)last.end=Math.max(last.start+FRAME,Math.min(last.end,word.end+.04));}
@@ -104,5 +106,5 @@ export function placeEffects(effects,edl,{cuts=[]}={}){const out=[],mains=edl.fi
  if(f.type==='freeze'||f.type==='replay'){const seg=edl.find(s=>s.effectId===f.id&&s.kind===f.type);if(seg)out.push({...f,out:seg.outputStart,dur:seg.outputEnd-seg.outputStart});continue;}
  if((Array.isArray(cuts)?cuts:[]).some(c=>c&&f.at>=c.start&&f.at<=c.end))continue;
  let seg=mains.find(s=>f.at>=s.start&&f.at<=s.end),at=f.at;if(!seg){const next=mains.filter(s=>s.start>f.at).sort((a,b)=>a.start-b.start)[0],prev=mains.filter(s=>s.end<f.at).sort((a,b)=>b.end-a.end)[0];if(next&&next.start-f.at<=2){seg=next;at=next.start;}else if(prev&&f.at-prev.end<=2){seg=prev;at=prev.end;}}
- if(!seg)continue;out.push({...f,out:Math.min(seg.outputEnd,seg.outputStart+at-seg.start),dur:num(f.duration,.15,1.5,f.type==='pop'?.9:f.type==='flash'?.25:.5),...(f.type==='label'?{dur:num(f.duration,.4,2,.9)}:{})});}
+ if(!seg)continue;out.push({...f,out:Math.min(seg.outputEnd,seg.outputStart+(at-seg.start)/(seg.speed||1)),dur:num(f.duration,.15,1.5,f.type==='pop'?.9:f.type==='flash'?.25:.5),...(f.type==='label'?{dur:num(f.duration,.4,2,.9)}:{})});}
  return out.sort((a,b)=>a.out-b.out);}

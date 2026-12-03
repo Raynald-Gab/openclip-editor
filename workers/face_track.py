@@ -1,13 +1,13 @@
 """Sample a clip with MediaPipe, choose a dominant face, and smooth its horizontal center."""
 import os,pathlib,argparse,json,math
-ROOT=pathlib.Path(__file__).resolve().parent.parent
-os.environ['MPLCONFIGDIR']=str(ROOT/'.cache/matplotlib');os.environ['TFHUB_CACHE_DIR']=str(ROOT/'.cache/tfhub')
+ROOT=pathlib.Path(__file__).resolve().parent.parent;DATA=pathlib.Path(os.environ.get('OPENCLIP_DATA') or ROOT)
+os.environ['MPLCONFIGDIR']=str(DATA/'.cache/matplotlib');os.environ['TFHUB_CACHE_DIR']=str(DATA/'.cache/tfhub')
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('video');ap.add_argument('output');ap.add_argument('--start',type=float,required=True);ap.add_argument('--end',type=float,required=True);a=ap.parse_args()
     import cv2,mediapipe as mp,numpy as np
     from mediapipe.tasks import python
     from mediapipe.tasks.python import vision
-    model=ROOT/'.cache/models/face/blaze_face_short_range.tflite'
+    model=DATA/'.cache/models/face/blaze_face_short_range.tflite'
     if not model.exists():raise RuntimeError('Face model missing; run npm run setup:faces or use center framing')
     cap=cv2.VideoCapture(a.video)
     if not cap.isOpened():raise RuntimeError('Cannot open the source for face sampling')

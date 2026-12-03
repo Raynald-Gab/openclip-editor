@@ -1,7 +1,8 @@
+import {renderSlots} from './hardware.mjs';
 import {fitPlayed} from './edl.mjs';
 import fs from 'node:fs';import path from 'node:path';import {run,probe} from './process.mjs';import {PYTHON,ROOT} from './config.mjs';import {importYouTube} from './ingest.mjs';import {pickClips,clipCount,momentShape} from './selection.mjs';import {titleClips} from './titles.mjs';import {streamPeople} from './people.mjs';import {renderClip} from './render.mjs';
 import {pickWithProvider} from './providers.mjs';import {ensureSignals} from './signals.mjs';import {followLiveChat,jobChat} from './twitch-chat.mjs';import {loadLessons} from './learning.mjs';import {judgeMoments,judgeReady} from './meme-judge.mjs';
-import {enrichClip,publicationMetadata} from './context.mjs';import {fetchYouTubeChat} from './youtube-chat.mjs';import {playedLength} from './edl.mjs';import {campaignReady,readCampaign,campaignBrief,campaignOptions,campaignPlayMax,applyCampaignMeta} from './campaign.mjs';import {importSource,prefetchSections} from './remote.mjs';import {isRemote,PLATFORMS} from './sources.mjs';import {sourceClip} from './source-clip.mjs';import {collectCrowd,loadCrowd} from './twitch-clips.mjs';import {scanMode,fastScan} from './scan.mjs';import {prepareAudio} from './audio.mjs';import {rawTranscript,rawMoments,rawClip} from './raw.mjs';
+import {campaignFor} from './campaign-local.mjs';import {enrichClip,publicationMetadata} from './context.mjs';import {fetchYouTubeChat} from './youtube-chat.mjs';import {playedLength} from './edl.mjs';import {campaignReady,readCampaign,campaignBrief,campaignOptions,campaignPlayMax,applyCampaignMeta} from './campaign.mjs';import {importSource,prefetchSections} from './remote.mjs';import {isRemote,PLATFORMS} from './sources.mjs';import {sourceClip} from './source-clip.mjs';import {collectCrowd,loadCrowd} from './twitch-clips.mjs';import {scanMode,fastScan} from './scan.mjs';import {prepareAudio} from './audio.mjs';import {rawTranscript,rawMoments,rawClip} from './raw.mjs';
 export async function runPipeline(store,id,{signal,render=true}={}){
  const folder=store.folder(id);let job=store.get(id);
  const update=(stage,progress,message,patch={})=>{job=store.update(id,{status:'running',stage,progress,message,...patch});};
@@ -41,8 +42,7 @@ export async function runPipeline(store,id,{signal,render=true}={}){
    const n=await Promise.race([chatTask,new Promise(r=>setTimeout(()=>r(null),3*60e3))]);clearTimeout(waiting);if(n)job=store.update(id,{chatReplay:{messages:n}});}
   // Campaign requirements (AI only): read the brief once into rules that steer picking, lengths, shape and upload details.
   if(!reused&&!linkClip&&!raw&&String(job.options.campaign||'').trim()){let campaign=job.campaign||null;
-   if(!campaignReady())campaign={status:'skipped',error:'Set up an AI provider in .env (Gemini, Groq, Ollama or Claude) to use campaign requirements.'};
-   else if(campaign?.text!==job.options.campaign||!campaign?.rules){update('select',.555,'Reading the campaign requirements');try{const r=await readCampaign(job.options.campaign);campaign={status:'done',text:job.options.campaign,rules:r.rules,provider:r.provider,model:r.model};}catch(e){campaign={status:'failed',error:String(e.message||e).slice(0,200)};}}
+   if(campaign?.text!==job.options.campaign||!campaign?.rules){update('select',.555,'Reading the campaign requirements');campaign=await campaignFor(job.options.campaign);}
    if(campaign?.rules){const {options,applied}=campaignOptions(job.options,campaign.rules);job=store.update(id,{options,campaign:{...campaign,applied}});}else job=store.update(id,{campaign});}
   const rules=job.campaign?.rules||null,picking={...basePicking,...job.options,count,...(rules?{campaignBrief:campaignBrief(rules),aiJudge:true}:{})};
   // Game signals: on-screen action, so a chase or fight the streamer watches in silence still counts.
@@ -74,9 +74,14 @@ export async function runPipeline(store,id,{signal,render=true}={}){
   update('render',.6,`${clips.length} moments found`,{clips,aiTitles,host:host?{name:host.name,short:host.short}:null,transcriptSummary:{language:transcript.language,wordCount:transcript.words.length,model:transcript.model},silences});
   // Auto-ready: edit every kept clip with its template now. One clip failing records its error and the rest continue.
   const kept=clips.filter(c=>c.kept!==false),auto=render&&job.options.autoExport!==false;let failed=0;
-  if(auto){let exports=job.exports||[];if(job.remote?.proxy)prefetchSections(job,folder,kept.map(c=>({start:c.start-.1,end:c.end+.3})),{signal});for(let i=0;i<kept.length;i++){const label=`Editing clip ${i+1} of ${kept.length}`;update('render',.6+.39*i/kept.length,label);
-   try{const output=await renderClip(job,kept[i],transcript,{folder,signal,onProgress:p=>update('render',.6+.39*(i+p)/kept.length,`${label} · ${Math.round(p*100)}%`)});exports=[...exports.filter(e=>e.clipId!==kept[i].id),output];job=store.update(id,{exports,clips:store.get(id).clips.map(c=>{if(c.id!==kept[i].id)return c;const {exportError:_,...rest}=c;return {...rest,dirty:false};})});}
-   catch(error){if(signal?.aborted)throw error;failed++;job=store.update(id,{clips:store.get(id).clips.map(c=>c.id===kept[i].id?{...c,exportError:error.message}:c)});}}}
+  if(auto){let exports=job.exports||[];if(job.remote?.proxy)prefetchSections(job,folder,kept.map(c=>({start:c.start-.1,end:c.end+.3})),{signal});
+   // With a GPU encoder two clips are edited at once; the first failure that is a cancel stops both.
+   const parts=kept.map(()=>0);let next=0,finished=0;const show=()=>update('render',.6+.39*parts.reduce((n,p)=>n+p,0)/kept.length,`Editing clip ${Math.min(kept.length,finished+1)} of ${kept.length} · ${Math.round(parts.reduce((n,p)=>n+p,0)/kept.length*100)}%`);
+   const work=async()=>{while(next<kept.length){if(signal?.aborted)throw new Error('Job cancelled');const i=next++,clip=kept[i];show();
+    try{const output=await renderClip(job,clip,transcript,{folder,signal,onProgress:p=>{parts[i]=p;show();}});exports=[...exports.filter(e=>e.clipId!==clip.id),output];job=store.update(id,{exports,clips:store.get(id).clips.map(c=>{if(c.id!==clip.id)return c;const {exportError:_,...rest}=c;return {...rest,dirty:false};})});}
+    catch(error){if(signal?.aborted)throw error;failed++;job=store.update(id,{clips:store.get(id).clips.map(c=>c.id===clip.id?{...c,exportError:error.message}:c)});}
+    parts[i]=1;finished++;}};
+   const ended=await Promise.allSettled(Array.from({length:Math.min(kept.length,await renderSlots())},work)),stopped=ended.find(r=>r.status==='rejected');if(stopped)throw stopped.reason;}
   const ready=auto?kept.length-failed:0;
   return store.update(id,{status:'complete',stage:'complete',progress:1,message:ready?`${ready} clip${ready>1?'s':''} edited and ready to post${failed?` · ${failed} failed, retry from the clip`:''}`:failed?'Editing failed for every clip. Open a clip to retry.':'Clips are ready to review',finishedAt:new Date().toISOString()});
  }catch(e){const saved=store.get(id).transcription?.checkpointSeconds;if(saved>0)e.message+=` Saved transcript through ${Math.floor(saved/60)}m ${Math.floor(saved%60)}s; Retry resumes from that checkpoint.`;store.update(id,{status:signal?.aborted?'cancelled':'failed',stage:'error',message:e.message,error:e.message});throw e;}
