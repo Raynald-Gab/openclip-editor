@@ -1,9 +1,9 @@
-import test from 'node:test';import assert from 'node:assert/strict';
+import fs from 'node:fs';import test from 'node:test';import assert from 'node:assert/strict';
 import {EDIT_TEMPLATES,applyTemplate,captionFont,zoomFilter} from '../server/templates.mjs';
 import {validateOptions} from '../server/options.mjs';import {makeAss} from '../server/captions.mjs';
 const words=[{start:0,end:.4,text:'Build'},{start:.4,end:.8,text:'something'},{start:.8,end:1.3,text:'useful.'}];
 test('intent templates apply complete edit settings without replacing user music or hook',()=>{
- assert.equal(EDIT_TEMPLATES.length,18);assert.ok(EDIT_TEMPLATES.every(t=>/^https:\/\/www\.youtube\.com\/shorts\/[\w-]{11}$/.test(t.referenceUrl)||t.basis),'every template is replicated from a reference video or documents its basis');for(const t of EDIT_TEMPLATES){const s=applyTemplate(t.id,{musicEnabled:true,hookText:'Keep my hook',count:6});assert.equal(s.editTemplate,t.id);assert.equal(s.musicEnabled,true);assert.equal(s.hookText,'Keep my hook');assert.equal(s.count,6);assert.equal(validateOptions(s).style,t.settings.style);assert.ok(captionFont(s.font));}
+ assert.equal(EDIT_TEMPLATES.length,32);assert.ok(EDIT_TEMPLATES.every(t=>/^https:\/\/www\.youtube\.com\/shorts\/[\w-]{11}$/.test(t.referenceUrl)||t.basis),'every template is replicated from a reference video or documents its basis');for(const t of EDIT_TEMPLATES){const s=applyTemplate(t.id,{musicEnabled:true,hookText:'Keep my hook',count:6});assert.equal(s.editTemplate,t.id);assert.equal(s.musicEnabled,true);assert.equal(s.hookText,'Keep my hook');assert.equal(s.count,6);assert.equal(validateOptions(s).style,t.settings.style);assert.ok(captionFont(s.font));}
  assert.equal(validateOptions({editTemplate:'rainbow-hype'}).font,'anton');assert.equal(validateOptions({editTemplate:'gaming',style:'gaming'}).editTemplate,'custom','retired templates keep their saved look as custom');assert.throws(()=>applyTemplate('bad'),/template/i);assert.throws(()=>validateOptions({font:'Some injected font'}),/font/i);assert.throws(()=>validateOptions({hookText:'x'.repeat(81)}),/hook/i);assert.throws(()=>validateOptions({motionIntensity:'wild'}),/motion/i);assert.throws(()=>validateOptions({punchInterval:0}),/punchInterval/i);
 });
 test('built-in edit templates do not burn a channel watermark into new clips',()=>{
@@ -20,4 +20,12 @@ test('templates render chosen font, protected hook, position, accent and motion 
  const noHook=makeAss(words,{...opts,hookEnabled:false,title:'Hidden title',duration:10});assert.ok(!noHook.includes('Hidden title'));
  const center=makeAss(words,{...opts,captionPosition:'center',duration:10});assert.match(center,/\\pos\(540,1250\)/);
  assert.equal(zoomFilter({...opts,motionIntensity:'off'}),'');assert.match(zoomFilter({...opts,motionIntensity:'punchy',punchInterval:2,punchZoom:1.1}),/120/);assert.ok(!zoomFilter(opts).includes('NaN'));
+});
+
+test('every template without a reference video has its own sample and a readable caption size',()=>{
+ for(const t of EDIT_TEMPLATES.filter(t=>!t.referenceUrl)){
+  for(const ext of ['mp4','jpg'])assert.ok(fs.existsSync(new URL(`../web/public/templates/${t.id}.${ext}`,import.meta.url)),`${t.id}.${ext}`);
+  const o=validateOptions(applyTemplate(t.id));assert.ok(o.captionScale>=.5&&o.captionScale<=2.5,t.id);
+ }
+ assert.equal(new Set(EDIT_TEMPLATES.map(t=>t.id)).size,EDIT_TEMPLATES.length,'template ids are unique');
 });

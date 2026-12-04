@@ -1,6 +1,6 @@
 import {loadSignals,gameKeeps} from './signals.mjs';import {sourceTime,playedLength} from './edl.mjs';import {PLAY_MAX} from './selection.mjs';import {checkExport} from './qc.mjs';
 import {effectBeats,effectAss,writeEffects,manualEffectsAss,gradeFilter,DEFAULT_SOUNDS} from './effects.mjs';
-import {clipFacecam,stackPlan,stackFilters,validBox,reactionWindows,faceToolsProblem} from './stack.mjs';
+import {clipFacecam,stackPlan,stackFilters,validBox,reactionWindows,faceToolsProblem} from './stack.mjs';import {clipReactions} from './reactions.mjs';
 import {mediaPlan} from './media.mjs';import {adjustLine,CANVAS_DEFAULT} from '../web/src/layers.mjs';
 import {layersAss,momentFilters,placeFrames} from './layers.mjs';import {encode as encodeVideo} from './hardware.mjs';
 import fs from 'node:fs';import path from 'node:path';import {buildClipEdl,retimeWords,clockEdl,placeEffects} from './edl.mjs';import {makeAss,makeSrt} from './captions.mjs';import {run,probe,filterScriptArgs} from './process.mjs';import {ROOT,PYTHON,WORK} from './config.mjs';import {zoomFilter} from './templates.mjs';import {publicationMetadata} from './context.mjs';import {validateOptions,MUSIC_NAME} from './options.mjs';import {mapFaceTrack,cropCenterExpression,cropFraction,letterboxBand,letterboxFilters} from './framing.mjs';import {hasProfanity} from './moments.mjs';import {ensureSection} from './remote.mjs';import {screenText} from './onscreen.mjs';import {memePlan,skullFilters,skullGraph,skullAss,skullSide,labelAss,lookFilter} from './meme-edit.mjs';
@@ -80,7 +80,10 @@ export async function renderClip(job,clip,transcript,{folder,signal,onProgress}=
   try{const manual=validBox(options.camBox),detected=manual?null:await clipFacecam(job,folder,{...clip,id:name},{signal});
    const m=job.metadata||{},aspect=m.width>0&&m.height>0?m.width/m.height:16/9;stack=stackPlan(options,detected,aspect);if(stack)stack.overlays=path.relative(folder,path.join(ROOT,'assets','overlays')).split(path.sep).join('/');
    // Cam Split template: cut in on the streamer's face for the opening hook and the loudest reactions.
-   if(stack&&options.camTakeover==='zoom'&&fs.existsSync(path.join(folder,'audio.wav'))){stack.zooms=reactionWindows({audio:path.join(folder,'audio.wav'),edl,words:retimed,duration});stack.note+=` · ${stack.zooms.length-1} reaction zoom${stack.zooms.length===2?'':'s'}`;
+   if(stack&&options.camTakeover==='zoom'&&fs.existsSync(path.join(folder,'audio.wav'))){
+    // The streamer's face inside the cam (expressions, head jolts) places the zooms first; loud seconds fill the rest.
+    let faces=[];try{faces=(await clipReactions(job,folder,{name,start:clip.start,end:clip.end,cam:stack.camBox,signal,section:ensureSection}))?.peaks||[];}catch(e){if(signal?.aborted)throw e;}
+    stack.zooms=reactionWindows({audio:path.join(folder,'audio.wav'),edl,words:retimed,duration,faces});if(faces.some(f=>f.score>=1.8))stack.note+=' · face reactions';stack.note+=` · ${stack.zooms.length-1} reaction zoom${stack.zooms.length===2?'':'s'}`;
     // The editor preview shows these cuts too: saved in source time next to the clip.
     fs.writeFileSync(path.join(clips,`${name}.zooms.json`),JSON.stringify({cam:stack.zooms.map(([a,b])=>[sourceTime(edl,a),sourceTime(edl,b)]).filter(([a,b])=>a!==null&&b!==null&&b>a)}));}
    framingNote=stack?stack.note:detected?.full?'No facecam: the camera fills the frame · center crop':'No facecam found · center crop';}

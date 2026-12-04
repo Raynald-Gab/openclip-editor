@@ -1,9 +1,10 @@
-// Original demo for a facecam template card (Cam Split by default; `node scripts/make-cam-split-demo.mjs glow-card`): a synthetic "stream" (moving gameplay pattern with a bordered cam box
+// Original demo for a template card (Cam Split by default; `node scripts/make-cam-split-demo.mjs glow-card`, or any template without a reference video): a synthetic "stream" (moving gameplay pattern with a bordered cam box
 // in the corner, one loud reaction at 4.5 s) rendered through the real template. No third-party footage.
 import fs from 'node:fs';import path from 'node:path';import {ROOT,localEnv} from '../server/config.mjs';import {run} from '../server/process.mjs';
-import {renderClip} from '../server/render.mjs';import {applyTemplate} from '../server/templates.mjs';import {validateOptions} from '../server/options.mjs';
+import {renderClip} from '../server/render.mjs';import {validateOptions} from '../server/options.mjs';import {EDIT_TEMPLATES,applyTemplate} from '../server/templates.mjs';
 Object.assign(process.env,localEnv());
-const id=process.argv[2]||'cam-split';if(!['cam-split','glow-card','raw-clip'].includes(id))throw new Error('Use cam-split, glow-card or raw-clip');
+// Any built-in template without a reference video of its own (those show the original instead).
+const id=process.argv[2]||'cam-split',made=EDIT_TEMPLATES.find(t=>t.id===id);if(!made||made.referenceUrl)throw new Error(`Use a template without a reference video: ${EDIT_TEMPLATES.filter(t=>!t.referenceUrl).map(t=>t.id).join(', ')}`);
 const folder=path.join(ROOT,'work',`${id}-demo`),publicDir=path.join(ROOT,'web/public/templates');fs.mkdirSync(folder,{recursive:true});fs.mkdirSync(publicDir,{recursive:true});
 const sourcePath=path.join(folder,'source.mp4'),font='assets/fonts/WorkSans-Bold.ttf';
 // Cam box: x 0-320, y 90-270 of 1280x720 (shares [0, .125, .25, .25]); a simple figure, a white border.
@@ -18,7 +19,7 @@ await run('ffmpeg',['-v','error','-y','-i',sourcePath,'-vn','-ac','1','-ar','160
 const words='No way he actually pulled that off in the last second, chat'.split(' ').map((text,i)=>({text,start:.3+i*.68,end:.3+(i+1)*.68-.05}));
 const transcript={words};fs.writeFileSync(path.join(folder,'transcript.json'),JSON.stringify(transcript));
 const options=validateOptions(applyTemplate(id,{},{camBox:[0,.125,.25,.25],hookText:'He did NOT expect that',musicEnabled:false}));
-const job={options,sourcePath,title:'Original OpenClip demo',source:{},silences:[],clips:[],metadata:{width:1280,height:720}};
+const job={options,sourcePath,title:'Original Clipster demo',source:{},silences:[],clips:[],metadata:{width:1280,height:720}};
 const clip={id:`${id}-demo`,start:0,end:9,title:`${id} demo`,hook:'',score:80,kept:true,settings:options};
 const out=await renderClip(job,clip,transcript,{folder});
 const file=path.join(folder,'exports',out.filename);fs.copyFileSync(file,path.join(publicDir,`${id}.mp4`));

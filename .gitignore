@@ -25,7 +25,10 @@ docs/superpowers/
 docs/VERIFICATION.md
 research_notes/
 reports/
-.github/
+.github/*
+!.github/workflows/
+.github/workflows/*
+!.github/workflows/mac.yml
 scripts/verify-*.mjs
 scripts/review-*.mjs
 scripts/check-*.mjs

@@ -20,6 +20,8 @@ export class JobStore extends EventEmitter{
  recover(){for(const j of this.list()){if(['running','queued','exporting'].includes(j.status))this.update(j.id,{status:'interrupted',message:'Processing was interrupted. Retry to continue from saved work.'});
   // Clip renders don't survive a restart: the clip keeps its saved edits (still marked to update) without a stale progress.
   if(j.more?.status==='running')this.update(j.id,{more:{...j.more,status:'stopped'}});
+  // A video download for Free up space's "Get the video back" stopped with the app: it can simply be started again.
+  if(j.restore?.status==='running')this.update(j.id,{restore:{status:'failed',error:'The download stopped when Clipster closed. Press Get the video back again.'}});
   const stuck=(j.clips||[]).some(c=>c.render);if(stuck){const fresh=this.get(j.id);this.update(j.id,{clips:fresh.clips.map(c=>{if(!c.render)return c;const {render:_,...rest}=c;return {...rest,dirty:true};})});}}}
 }
 export function publicJob(job){const {sourcePath,musicPath,source,...safe}=job;return {...safe,source:{type:source.type,kind:source.kind||'video',name:source.name||'',url:source.url||'',section:source.section||null},sourceUrl:sourcePath?`/api/jobs/${job.id}/source`:null,creator:(({name,platform})=>({name,platform}))(creatorOf(job)),moments:moments()};}

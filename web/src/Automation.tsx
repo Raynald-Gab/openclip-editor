@@ -62,7 +62,7 @@ export default function Automation({templates,cachedModels,onOpenJob}:{templates
      e.currentTarget.value='';
      if(file)void readClientFile(file);
     }}/></label>
-    <p id="youtube-setup-hint">OpenClip saves your credentials locally. After saving, choose Connect YouTube to authorize your channel.</p>
+    <p id="youtube-setup-hint">Clipster saves your credentials locally. After saving, choose Connect YouTube to authorize your channel.</p>
     {setupError&&<p className="trim-warning" role="alert">{setupError}</p>}
     <footer>
      <button type="button" className="secondary" disabled={setupBusy} onClick={()=>setupDialog.current?.close()}>Cancel</button>

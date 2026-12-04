@@ -48,10 +48,10 @@
     "vite": "^8.3.5"
   },
   "main": "desktop/main.cjs",
-  "author": "OpenClip",
+  "author": "Clipster",
   "build": {
     "appId": "local.openclip.editor",
-    "productName": "OpenClip",
+    "productName": "Clipster",
     "asar": false,
     "npmRebuild": false,
     "directories": {
@@ -80,6 +80,10 @@
       {
         "from": ".cache/installer/bin",
         "to": "bin"
+      },
+      {
+        "from": ".cache/installer/models",
+        "to": "models"
       }
     ],
     "win": {
@@ -90,9 +94,22 @@
       "oneClick": true,
       "perMachine": false,
       "createDesktopShortcut": "always",
-      "shortcutName": "OpenClip",
+      "shortcutName": "Clipster",
       "deleteAppDataOnUninstall": false,
-      "artifactName": "OpenClip-Setup-${version}.${ext}"
+      "artifactName": "Clipster-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "desktop/icon.png",
+      "category": "public.app-category.video",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "Clipster-${version}-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Clipster",
+      "artifactName": "Clipster-${version}-mac-${arch}.${ext}"
     }
   }
 }

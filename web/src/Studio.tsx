@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Save,Trash2,Download,Upload,Plus,X,Cpu,RotateCcw,Loader2} from 'lucide-react';
+import {Save,Trash2,Download,Upload,Plus,X,Cpu,RotateCcw,Loader2,Minus} from 'lucide-react';
 import type {Settings,EditTemplate,Range,CaptionLook,HookLook} from './types';
 import {Slide} from './LayerEditor';
 import {LAYER_FONTS,styledCaptions,toTemplateLayers} from './layers.mjs';
@@ -16,6 +16,12 @@ const Pick=({label,value,options,onChange}:{label:string;value:string;options:[s
 const Colour=({label,value,onChange}:{label:string;value:string;onChange:(v:string)=>void})=><Field label={label}><input type="color" aria-label={label} value={value} onChange={e=>onChange(e.target.value)}/></Field>;
 const Check=({label,on,onChange}:{label:string;on:boolean;onChange:(v:boolean)=>void})=><label className="check-option"><input type="checkbox" checked={on} onChange={e=>onChange(e.target.checked)}/>{label}</label>;
 
+/** Caption size as a share of the template's own size: 50–250%. The export and the preview apply it the same way. */
+export function CaptionSize({value,onChange}:{value:number;onChange:(v:number)=>void}){
+ const to=(v:number)=>onChange(Math.round(Math.min(2.5,Math.max(.5,v))*100)/100);
+ return <div className="caption-size"><Slide label="Caption size" value={value} min={.5} max={2.5} step={.05} show={v=>`${Math.round(v*100)}%`} onChange={to}/>
+  <span className="caption-size-steps"><button type="button" className="icon-button small" aria-label="Smaller captions" disabled={value<=.5} onClick={()=>to(value-.1)}><Minus size={14}/></button><button type="button" className="icon-button small" aria-label="Bigger captions" disabled={value>=2.5} onClick={()=>to(value+.1)}><Plus size={14}/></button>{Math.abs(value-1)>.001&&<button type="button" className="text-button" onClick={()=>onChange(1)}><RotateCcw size={13}/>100%</button>}</span></div>;
+}
 /** Every look setting a template has: captions, hook, layout, colour and meme effects. */
 export function StudioControls({value,style,onChange}:{value:Value;style:string;onChange:(v:Value)=>void}){
  const cap=(value.captionLook||{}) as CaptionLook,hook=(value.hookLook||{}) as HookLook,now=styledCaptions(CAPTION_STYLES[style]||CAPTION_STYLES.clean,value.captionLook) as Record<string,unknown>,def=hookDefaults(style);
@@ -23,7 +29,7 @@ export function StudioControls({value,style,onChange}:{value:Value;style:string;
  const palette=(cap.palette||((now.palette as string[])||[now.active as string]).map(c=>cssColor(c))) as string[],caseNow=String(now.case||(now.uppercase?'upper':'none'));
  return <div className="studio">
   <details open><summary>Captions</summary><div className="layer-grid">
-   <Slide label="Caption size" value={n('size',100)} min={40} max={340} step={2} onChange={size=>setCap({size})}/>
+   <CaptionSize value={Number(value.captionScale)||1} onChange={captionScale=>set({captionScale})}/>
    <Slide label="Words at a time" value={n('maxWords',3)} min={1} max={8} step={1} onChange={maxWords=>setCap({maxWords})}/>
    <Pick label="Lines" value={String(n('lines',1))} options={[['1','One line'],['2','Two lines']]} onChange={v=>setCap({lines:Number(v)})}/>
    <Pick label="Letters" value={caseNow} options={[['none','As spoken'],['upper','ALL CAPS'],['lower','all lowercase']]} onChange={v=>setCap({case:v as CaptionLook['case']})}/>
@@ -76,7 +82,7 @@ export function TemplateManager({value,style,templates,clip,onChange,onTemplates
  const save=(id?:string)=>act(async()=>{const t=await call(id?`/api/my-templates/${id}`:'/api/my-templates',id?'PUT':'POST',body()) as EditTemplate;await onTemplates();onChange({...value,style,editTemplate:t.id});return id?`Updated “${t.name}”.`:`Saved “${t.name}”. Find it under My templates.`;});
  const remove=()=>{if(!mine||!window.confirm(`Delete the template “${mine.name}”? Clips already made with it keep their look.`))return;act(async()=>{await call(`/api/my-templates/${mine.id}`,'DELETE');onChange({...value,editTemplate:'custom'});await onTemplates();return 'Template deleted.';});};
  const download=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({openclipTemplate:1,...body(),name:name.trim()||current?.name||'My template'},null,2)],{type:'application/json'}));a.download=`${(name.trim()||current?.name||'template').replace(/[^\w-]+/g,'-').toLowerCase()}.json`;a.click();URL.revokeObjectURL(a.href);};
- const load=(f?:File)=>{if(f)act(async()=>{let d;try{d=JSON.parse(await f.text());}catch{throw new Error('That file isn’t a template.');}if(!d?.openclipTemplate)throw new Error('That file isn’t an OpenClip template.');const t=await call('/api/my-templates','POST',{name:d.name,base:d.base,settings:d.settings});await onTemplates();return `Imported “${t.name}”. Choose it under My templates.`;});};
+ const load=(f?:File)=>{if(f)act(async()=>{let d;try{d=JSON.parse(await f.text());}catch{throw new Error('That file isn’t a template.');}if(!d?.openclipTemplate)throw new Error('That file isn’t an Clipster template.');const t=await call('/api/my-templates','POST',{name:d.name,base:d.base,settings:d.settings});await onTemplates();return `Imported “${t.name}”. Choose it under My templates.`;});};
  return <section className="template-manager" aria-label="My templates"><label><span className="field-label">Template name</span><input aria-label="Template name" maxLength={40} value={name} placeholder="e.g. My Roblox edit" onChange={e=>setName(e.target.value)}/></label>
   <div className="layers-add">{mine&&<button type="button" className="primary" disabled={busy||!name.trim()} onClick={()=>save(mine.id)}>{busy?<Loader2 className="spin" size={15}/>:<Save size={15}/>}Update template</button>}<button type="button" className={mine?'secondary':'primary'} disabled={busy||!name.trim()} onClick={()=>save()}><Plus size={15}/>Save as new template</button><button type="button" className="secondary" onClick={download}><Download size={15}/>Export</button><button type="button" className="secondary" disabled={busy} onClick={()=>file.current?.click()}><Upload size={15}/>Import</button>{mine&&<button type="button" className="secondary" disabled={busy} onClick={remove}><Trash2 size={15}/>Delete</button>}</div>
   <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Template file" onChange={e=>{load(e.target.files?.[0]);e.target.value='';}}/>

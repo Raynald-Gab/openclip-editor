@@ -133,7 +133,7 @@
 .tip-dialog::backdrop{background:rgba(22,18,31,.55)}
 .tip-dialog h2{display:flex;align-items:center;justify-content:center;gap:8px;font:30px/1 var(--display);letter-spacing:calc(1px*var(--track));margin:4px 0 8px}
 .tip-dialog p{margin:0 0 12px;font:600 15px/1.4 var(--body)}
-/* Tip QR card: only the OpenClip name and the code. The code stays straight, black on pure white, never covered. */
+/* Tip QR card: only the Clipster name and the code. The code stays straight, black on pure white, never covered. */
 .tip-card{position:relative;margin:6px auto 14px;width:fit-content;max-width:100%;padding:16px 18px 20px;border:max(1px,calc(3px*var(--bwk))) solid var(--edge);border-radius:20px;background:radial-gradient(circle at 1px 1px,rgba(22,18,31,.13) 1px,transparent 1.6px) 0 0/9px 9px,var(--sel);box-shadow:5px 5px 0 var(--pop-c);display:grid;justify-items:center;gap:14px}
 .tip-card-name{display:inline-flex;align-items:center;gap:9px;font:34px/1 var(--display);letter-spacing:calc(1.5px*var(--track));color:#fff;-webkit-text-stroke:2px var(--stroke-c);paint-order:stroke fill;text-shadow:3px 3px 0 var(--pop-c);transform:rotate(calc(-3deg*var(--tilt)))}
 .tip-card-name .brand-mark{display:grid;place-items:center;width:38px;height:38px;flex:none;-webkit-text-stroke:0;text-shadow:none}
@@ -285,3 +285,35 @@ a.brand-by:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .tip-qr-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--red);color:#fff;border:4px solid #fff;box-shadow:0 0 0 2.5px var(--pop-c)}
 .tip-link{display:inline-flex;align-items:center;gap:6px;margin-top:-4px;font:800 14px/1 var(--body);color:var(--blue-deep,#0f5f99);text-decoration:underline;text-underline-offset:3px}
 .tip-link:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
+/* AI keys window (AiKeys.tsx) */
+.ai-keys-button{position:relative}.ai-keys-button>i{width:7px;height:7px;border-radius:50%;background:var(--lime,#4ade80);display:inline-block}
+.ai-keys-dialog{width:min(540px,calc(100vw - 32px))}
+.ai-keys-dialog h2{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.ai-key{display:grid;gap:6px;margin:14px 0 0;padding:14px 0 0;border-top:1px solid var(--edge)}
+.ai-key-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ai-key-on{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--text-soft)}
+.ai-key a{display:inline-flex;align-items:center;gap:2px;color:var(--blue-deep,var(--accent))}
+.ai-key-row{display:flex;gap:8px;align-items:stretch}
+.ai-key-row input{flex:1;min-width:0;font-family:inherit}
+.ai-key-row button{white-space:nowrap}
+.ai-key .update-status{margin:2px 0 0;font-size:13px;overflow-wrap:anywhere}
+.ai-key-first{display:flex;align-items:center;gap:10px;margin:16px 0 0;font-size:14px}
+.ai-key-first select{flex:1}
+.ai-keys-dialog .tip-by{margin-top:16px;font-size:12px}
+/* Free up space (FreeSpace.tsx) */
+.free-space-dialog{width:min(500px,calc(100vw - 32px))}
+.free-space-dialog h2{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.free-space-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px;line-height:1.45}
+.free-space-list li{display:flex;gap:8px;align-items:flex-start}.free-space-list svg{flex:none;margin-top:2px}
+.free-space-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.video-removed{display:flex;align-items:flex-start;gap:10px;margin:0 0 18px;padding:12px 14px;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-md,10px)}
+.video-removed.asked{border-color:var(--accent,var(--blue));box-shadow:var(--glow,none)}
+.video-removed>div{flex:1;min-width:0}.video-removed p{margin:4px 0 0;font-size:14px;color:var(--text-soft)}
+.video-removed>button{flex:none;white-space:nowrap}
+.video-removed-progress{display:flex;align-items:center;gap:8px}.video-removed-progress progress{flex:1;max-width:220px}
+@media(max-width:700px){.video-removed{flex-wrap:wrap}.video-removed>button{width:100%}}
+/* Caption size (Studio.tsx CaptionSize): the slider with − / + steps, in the Captions tab and in Customize. */
+.caption-size{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}.caption-size>label{flex:1 1 180px;min-width:0}
+.caption-size>label input{width:100%}.caption-size-steps{display:inline-flex;align-items:center;gap:6px}
+.transcript-panel>.caption-size{margin:0 0 14px;padding:10px 12px;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-md,10px)}
+.face-read-option{flex-wrap:wrap;align-self:end;cursor:pointer}.face-read-option small{flex-basis:100%;padding-left:25px;color:var(--muted,#9aa6a0);font-size:11px}

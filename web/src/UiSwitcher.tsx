@@ -78,7 +78,7 @@ export function UiSwitcher(){
  }
  const current=UI_DESIGNS.find(d=>d.id===design)!;
  return <div className="ui-switch" ref={box}>
-  <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} title="Change how OpenClip looks" onClick={()=>setOpen(o=>!o)}><Palette size={15} aria-hidden="true"/><span>{current.name}</span></button>
+  <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} title="Change how Clipster looks" onClick={()=>setOpen(o=>!o)}><Palette size={15} aria-hidden="true"/><span>{current.name}</span></button>
   {open&&<div className="ui-switch-menu" role="menu" aria-label="App design" onKeyDown={arrows}>
    {UI_DESIGNS.map((d,i)=><Fragment key={d.id}>{i===0&&<p>Light or dark</p>}{i===3&&<p>Other designs</p>}<button type="button" role="menuitemradio" aria-checked={d.id===design} className="ui-option" onClick={()=>choose(d.id)}>
     <span className={`ui-swatch ${d.id}`} aria-hidden="true"><i/><i/><i/></span>

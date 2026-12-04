@@ -133,6 +133,13 @@ export const cleanCaptionLook=value=>look(value,CAPTION_NUM,['color','outlineCol
 /** @param {any} value @returns {any} */
 export const cleanHookLook=value=>look(value,HOOK_NUM,['color','accentColor','outlineColor'],(v,o)=>{if(LAYER_FONTS.some(f=>f.id===v.font))o.font=v.font;if(typeof v.upper==='boolean')o.upper=v.upper;});
 const toAss=h=>`&H00${h.slice(5,7)}${h.slice(3,5)}${h.slice(1,3)}&`.toUpperCase();
+/**
+ * Caption size (Captions tab): the fitted size times the owner's scale. Bigger captions still fit across the frame
+ * (94% of its width), so a long phrase never runs off the screen. The export (server/captions.mjs) and the editor preview share it.
+ */
+/** @param {number} size @param {number} [scale] @param {{chars?:number,gw?:number,wide?:boolean}} [o] @returns {number} */
+export function scaleCaption(size,scale=1,{chars=10,gw=.5,wide=false}={}){const s=Number(scale);if(!Number.isFinite(s)||Math.abs(s-1)<.001)return size;if(s<1)return Math.max(20,Math.round(size*s));
+ return Math.round(Math.max(size,Math.min(size*s,(wide?1800:1010)/(Math.max(1,Math.min(chars,28))*gw))));}
 /** A caption style (presets/captions.json) with the owner's look on top. */
 /** @param {any} preset @param {any} own @returns {any} */
 export function styledCaptions(preset,own){

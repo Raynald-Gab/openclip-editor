@@ -1,0 +1,60 @@
+# Builds the Mac app (Clipster-<version>-mac-arm64.dmg and -x64.dmg) on GitHub's free Mac computers.
+# A Mac app can only be built on a Mac. Start it from the Actions tab ("Build the Mac app" → Run workflow); the .dmg
+# files are attached to the run (Artifacts). The app is not signed with a paid Apple account: the first time, open it
+# with right-click → Open (see README "Mac").
+name: Build the Mac app
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15         # Apple Silicon (M1 and newer)
+            arch: arm64
+          - runner: macos-15-intel   # Intel Macs
+            arch: amd64
+    runs-on: ${{ matrix.runner }}
+    env:
+      # uv's own Python is relocatable, so it can be copied into the app; Apple's and Homebrew's are not.
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - name: FFmpeg (static build with captions, no extra libraries to bundle)
+        run: |
+          mkdir -p "$RUNNER_TEMP/ffmpeg"
+          for tool in ffmpeg ffprobe; do
+            curl -fsSL -o "$RUNNER_TEMP/$tool.zip" "https://ffmpeg.martin-riedl.de/redirect/latest/macos/${{ matrix.arch }}/release/$tool.zip"
+            unzip -o -q "$RUNNER_TEMP/$tool.zip" -d "$RUNNER_TEMP/ffmpeg"
+          done
+          chmod +x "$RUNNER_TEMP/ffmpeg/"*
+          echo "$RUNNER_TEMP/ffmpeg" >> "$GITHUB_PATH"
+          echo "CLIP_FFMPEG=$RUNNER_TEMP/ffmpeg/ffmpeg" >> "$GITHUB_ENV"
+          echo "CLIP_FFPROBE=$RUNNER_TEMP/ffmpeg/ffprobe" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run setup
+      - run: npm run setup:faces
+      - name: Tests
+        # Informational on the Mac: the suite is written and run on Windows, so a Windows-only test must not stop the build.
+        continue-on-error: true
+        run: npm test
+      - name: Build the app
+        run: npm run installer
+      - name: Check the bundled Python and face tools run from inside the app
+        run: |
+          app=$(ls -d release/mac*/Clipster.app | head -1)
+          "$app/Contents/Resources/python/bin/python3" -I -c "import faster_whisper,yt_dlp,mediapipe,cv2;print('Bundled Python works')"
+          "$app/Contents/Resources/bin/ffmpeg" -hide_banner -filters | grep -q " ass " && echo "FFmpeg has captions"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Clipster-mac-${{ matrix.arch }}
+          path: release/*.dmg
+          if-no-files-found: error

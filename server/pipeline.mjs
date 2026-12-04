@@ -1,7 +1,7 @@
 import {renderSlots} from './hardware.mjs';
 import {fitPlayed} from './edl.mjs';
 import fs from 'node:fs';import path from 'node:path';import {run,probe} from './process.mjs';import {PYTHON,ROOT} from './config.mjs';import {importYouTube} from './ingest.mjs';import {pickClips,clipCount,momentShape} from './selection.mjs';import {titleClips} from './titles.mjs';import {streamPeople} from './people.mjs';import {renderClip} from './render.mjs';
-import {pickWithProvider} from './providers.mjs';import {ensureSignals} from './signals.mjs';import {followLiveChat,jobChat} from './twitch-chat.mjs';import {loadLessons} from './learning.mjs';import {judgeMoments,judgeReady} from './meme-judge.mjs';
+import {pickWithProvider} from './providers.mjs';import {ensureSignals} from './signals.mjs';import {ensureReactions} from './reactions.mjs';import {followLiveChat,jobChat} from './twitch-chat.mjs';import {loadLessons} from './learning.mjs';import {judgeMoments,judgeReady} from './meme-judge.mjs';
 import {campaignFor} from './campaign-local.mjs';import {enrichClip,publicationMetadata} from './context.mjs';import {fetchYouTubeChat} from './youtube-chat.mjs';import {playedLength} from './edl.mjs';import {campaignReady,readCampaign,campaignBrief,campaignOptions,campaignPlayMax,applyCampaignMeta} from './campaign.mjs';import {importSource,prefetchSections} from './remote.mjs';import {isRemote,PLATFORMS} from './sources.mjs';import {sourceClip} from './source-clip.mjs';import {collectCrowd,loadCrowd} from './twitch-clips.mjs';import {scanMode,fastScan} from './scan.mjs';import {prepareAudio} from './audio.mjs';import {rawTranscript,rawMoments,rawClip} from './raw.mjs';
 export async function runPipeline(store,id,{signal,render=true}={}){
  const folder=store.folder(id);let job=store.get(id);
@@ -46,7 +46,9 @@ export async function runPipeline(store,id,{signal,render=true}={}){
    if(campaign?.rules){const {options,applied}=campaignOptions(job.options,campaign.rules);job=store.update(id,{options,campaign:{...campaign,applied}});}else job=store.update(id,{campaign});}
   const rules=job.campaign?.rules||null,picking={...basePicking,...job.options,count,...(rules?{campaignBrief:campaignBrief(rules),aiJudge:true}:{})};
   // Game signals: on-screen action, so a chase or fight the streamer watches in silence still counts.
-  const signals=!reused&&!linkClip?await ensureSignals(job,folder,{audio,signal,onProgress:(p,message)=>update('select',.555+.005*p,message||'Measuring game action')}):null;
+  let signals=!reused&&!linkClip?await ensureSignals(job,folder,{audio,signal,onProgress:(p,message)=>update('select',.555+.005*p,message||'Measuring game action')}):null;
+  // The streamer's face (offline, with the face tools): shocked, laughing, angry or cringe faces and head jolts count as reactions.
+  if(!reused&&!linkClip&&job.options.readFaces!==false){update('select',.56,'Reading the streamer’s face');const faces=await ensureReactions(job,folder,{signal,onProgress:(p,message)=>update('select',.56+.004*p,message||'Reading the streamer’s face')});if(faces?.face)signals={...(signals||{}),face:faces.face,faceLabel:faces.faceLabel};}
   update('select',.56,raw?'Finding the loudest and busiest moments':momentShape(job.options)?`Finding ${momentShape(job.options).label.toLowerCase()}s`:'Finding the best moments');
   // With an AI key, the AI judges a pool of local candidates and keeps the ones that work (meme templates: as that meme).
   let clips;

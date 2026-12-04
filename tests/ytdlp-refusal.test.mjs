@@ -12,7 +12,7 @@ test('a bot check is explained as a connection problem, without cookie advice',(
  assert.match(msg,/blocking downloads from this internet connection/);
  assert.match(msg,/VPN/);assert.match(msg,/Retry/);
  assert.doesNotMatch(msg,/private|subscriber-only|region-locked/i,'not blamed on the video');
- assert.doesNotMatch(msg,/cookies?/i,'OpenClip never uses cookies');
+ assert.doesNotMatch(msg,/cookies?/i,'Clipster never uses cookies');
  assert.doesNotMatch(msg,/python\.exe|WARNING/,'no raw command dump');
  assert.equal(errorDetail(BOT),'[youtube] 5tdj53ioJ-c: Sign in to confirm you’re not a bot.');
 });

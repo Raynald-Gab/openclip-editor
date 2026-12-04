@@ -49,13 +49,19 @@ async function downloadModels(){
  }
 }
 /** The fix for a failed test, in plain words; repairs what it can first. Returns true when it repaired something. */
+// Windows Smart App Control blocks DLLs too new to have a reputation yet (MediaPipe 1.3.0's libmediapipe.dll did).
+// Older builds of the same library are allowed, so the setup steps back one known version at a time.
+const OLDER=['1.2.0','0.10.32'];let mediapipe='mediapipe>=0.10.30,<2';
 function repair(t){
  const e=String(t.error||'');
+ if(/Application Control|WinError 4551/i.test(e)){const next=OLDER[OLDER.findIndex(o=>mediapipe===`mediapipe==${o}`)+1];if(!next)return false;
+  mediapipe=`mediapipe==${next}`;console.log(`  Windows blocked a MediaPipe file (Smart App Control). Trying MediaPipe ${next}, which Windows allows…`);
+  pip(['install',mediapipe]);return true;}
  // Two OpenCV builds, or one that NumPy/MediaPipe can't use: keep only the one MediaPipe asks for.
  if(t.opencv.length>1||/cv2|opencv|numpy|_ARRAY_API|dtype size/i.test(e)){
   console.log(`  Repairing OpenCV (${t.opencv.join(', ')||'broken'}): keeping a single build…`);
   pip(['uninstall','-y',...OPENCV]);
-  pip(['install','--force-reinstall','mediapipe>=0.10.30,<2']);return true;}
+  pip(['install','--force-reinstall',mediapipe]);return true;}
  // A model file that was cut off or is not a model at all.
  if(/model|tflite|asset|Unable to open|INVALID_ARGUMENT|flatbuffer/i.test(e)){
   console.log('  The face model file looks damaged: downloading it again…');
@@ -64,8 +70,9 @@ function repair(t){
 }
 function explain(t){
  const e=String(t.error||'');
+ if(/Application Control|WinError 4551/i.test(e))return 'Windows (Smart App Control) blocks the MediaPipe files, and keeping Smart App Control on is safer. Face follow uses the center of the frame until then.\n  Run npm run setup:faces again in a few weeks: newer MediaPipe builds are usually allowed once Windows knows them.';
  if(/DLL load failed|_framework_bindings|msvcp|vcruntime/i.test(e))return 'Windows is missing the Microsoft Visual C++ Redistributable that MediaPipe needs.\n  Install it from https://aka.ms/vs/17/release/vc_redist.x64.exe, restart the computer, then run npm run setup:faces again.';
- if(/No module named ['"]?mediapipe/i.test(e))return `MediaPipe isn't installed in OpenClip's Python ${t.python||''}. Run npm run setup:faces again; if it still fails, OpenClip's Python may be too new for MediaPipe: delete the .venv folder, install Python 3.12, then run npm run setup and npm run setup:faces.`;
+ if(/No module named ['"]?mediapipe/i.test(e))return `MediaPipe isn't installed in Clipster's Python ${t.python||''}. Run npm run setup:faces again; if it still fails, Clipster's Python may be too new for MediaPipe: delete the .venv folder, install Python 3.12, then run npm run setup and npm run setup:faces.`;
  return `The face tools didn't pass their test: ${e.slice(0,300)}\n  Run npm run setup:faces again. If it keeps failing, open an issue with this message.`;
 }
 
@@ -77,8 +84,8 @@ try{
  console.log('[2/3] Downloading the face models…');await downloadModels();
  console.log('[3/3] Testing the face tools…');
  let t=selfTest();
- for(let attempt=0;!t.ok&&attempt<2;attempt++){const fixed=repair(t);if(!fixed)break;if(fixed==='models')await downloadModels();t=selfTest();}
+ for(let attempt=0;!t.ok&&attempt<4;attempt++){const fixed=repair(t);if(!fixed)break;if(fixed==='models')await downloadModels();t=selfTest();}
  if(!t.ok)throw new Error(explain(t));
  console.log(`  MediaPipe ${t.mediapipe} · ${t.opencv.join(', ')} · Python ${t.python}: face detection works.`);
- console.log('\nFace follow, Cam Split and automatic thumbnails are ready (MediaPipe models, Apache-2.0).\nRestart OpenClip if it is running, then render the Cam Split clips again.');
-}catch(e){console.error(`\nFace setup stopped: ${e.message}\nOpenClip works without it; only face follow, Cam Split and automatic thumbnails need it.`);process.exitCode=1;}
+ console.log('\nFace follow, Cam Split and automatic thumbnails are ready (MediaPipe models, Apache-2.0).\nRestart Clipster if it is running, then render the Cam Split clips again.');
+}catch(e){console.error(`\nFace setup stopped: ${e.message}\nClipster works without it; only face follow, Cam Split and automatic thumbnails need it.`);process.exitCode=1;}

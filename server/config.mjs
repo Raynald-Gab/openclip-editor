@@ -1,6 +1,6 @@
 import path from 'node:path';import fs from 'node:fs';import {fileURLToPath} from 'node:url';
 export const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-/** Where projects, settings and models are kept: the OpenClip folder itself, or the desktop app's own data folder. */
+/** Where projects, settings and models are kept: the Clipster folder itself, or the desktop app's own data folder. */
 export const DATA=process.env.OPENCLIP_DATA?path.resolve(process.env.OPENCLIP_DATA):ROOT;
 export const WORK=path.join(DATA,'work');export const CACHE=path.join(DATA,'.cache');
 export const PYTHON=process.env.CLIP_PYTHON||path.join(ROOT,'.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');

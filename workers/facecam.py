@@ -186,7 +186,7 @@ def main():
     cap.release()
     frames=len(per_frame);out={'found':False,'box':None,'face':None,'method':None,'hits':0,'frames':frames,'full':False}
     if frames:
-        face,hits,spread=steady_face(per_frame,frames);out['hits']=hits
+        face,hits,spread=steady_face(per_frame,frames);out['hits']=hits;out['spread']=round(float(spread),4)
         if face:
             out['face']=[round(v,4) for v in face]
             if face[2]>.16:out['full']=True  # a big face: camera-only scene, nothing to stack
@@ -207,6 +207,9 @@ def main():
                 # Without a clear border, trust a face whose surroundings stay still (a room, not game scenery), or one
                 # seen in nearly every frame at one spot (game characters mostly show the back of their head).
                 elif still<STILL or (hits>=frames*.7 and spread<.03):out.update(found=True,box=[round(v,4) for v in estimate_box(face)],method='face-size')
+                # A cut-out (green screen) cam has no border and the game moves right behind the streamer, so the
+                # stillness test fails. A face in nearly every frame that only sways in place is still the streamer.
+                elif hits>=frames*.85 and spread<.07:out.update(found=True,box=[round(v,4) for v in estimate_box(face)],method='cutout')
     pathlib.Path(a.output).write_text(json.dumps(out,indent=2),encoding='utf-8')
     print(json.dumps({'stage':'facecam',**out}),flush=True)
 

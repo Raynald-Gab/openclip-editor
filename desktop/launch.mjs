@@ -1,4 +1,4 @@
-// What the OpenClip desktop icon runs: the local server, hidden, and the editor in a Microsoft Edge app window.
+// What the Clipster desktop icon runs: the local server, hidden, and the editor in a Microsoft Edge app window.
 // It only uses programs that are already installed and signed (Node and Edge), so Smart App Control can stay on.
 // Closing the window stops the server once no video is being made. `npm run shortcut` makes the icon.
 import fs from 'node:fs';import path from 'node:path';import {spawn,spawnSync} from 'node:child_process';import {fileURLToPath} from 'node:url';

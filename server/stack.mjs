@@ -34,11 +34,13 @@ export function stackFilters({camBox,gameBox,top,bottom,zooms=[],face=null,style
  * Find the facecam in a clip's source range, cached per clip and range. `file` is the video to read (a full-quality
  * section for long streams) and `shift` its start in source time.
  */
-export async function detectFacecam({file,shift=0,start,end,out,signal,runWorker=run}){
- try{const saved=JSON.parse(fs.readFileSync(out,'utf8'));if(saved.start===start&&saved.end===end)return saved;}catch{}
+// Bumped when workers/facecam.py finds cams it missed before, so old "not found" results are searched again.
+export const FACECAM_VERSION=2;
+export async function detectFacecam({file,shift=0,start,end,out,signal,force=false,runWorker=run}){
+ if(!force)try{const saved=JSON.parse(fs.readFileSync(out,'utf8'));if(saved.start===start&&saved.end===end&&(saved.found||saved.v===FACECAM_VERSION))return saved;}catch{}
  const tmp=out.replace(/\.json$/,'.tmp.json');
  await runWorker(PYTHON,[path.join(ROOT,'workers/facecam.py'),file,tmp,'--start',String(Math.max(0,start-shift)),'--end',String(end-shift)],{signal,timeout:10*60*1000,logFile:out.replace(/\.json$/,'.log')});
- const result={...JSON.parse(fs.readFileSync(tmp,'utf8')),start,end};fs.writeFileSync(out,JSON.stringify(result,null,2));fs.rmSync(tmp,{force:true});
+ const result={...JSON.parse(fs.readFileSync(tmp,'utf8')),start,end,v:FACECAM_VERSION};fs.writeFileSync(out,JSON.stringify(result,null,2));fs.rmSync(tmp,{force:true});
  return result;
 }
 
@@ -55,11 +57,11 @@ export function stackPlan(options,detected,sourceAspect=16/9){
 }
 
 /** Find the facecam for a clip, reading a full-quality section for long streams. Cached in clips/<id>.facecam.json. */
-export async function clipFacecam(job,folder,clip,{signal,detect=detectFacecam}={}){
+export async function clipFacecam(job,folder,clip,{signal,force=false,detect=detectFacecam}={}){
  const {ensureSection}=await import('./remote.mjs');
  const sec=job.remote?.proxy?await ensureSection(job,folder,clip.start,clip.end,{signal}):null;
  fs.mkdirSync(path.join(folder,'clips'),{recursive:true});
- const found=await detect({file:sec?sec.file:job.sourcePath,shift:sec?sec.start:0,start:clip.start,end:clip.end,out:path.join(folder,'clips',`${clip.id}.facecam.json`),signal});
+ const found=await detect({file:sec?sec.file:job.sourcePath,shift:sec?sec.start:0,start:clip.start,end:clip.end,out:path.join(folder,'clips',`${clip.id}.facecam.json`),signal,force});
  return withStreamCam(folder,found);
 }
 /**
@@ -97,14 +99,17 @@ export function readPcm(file,start,end){
  * Output-time windows [[start,end],...] for the cam to cut in: the opening hook, then up to three reaction peaks
  * (loudness well above the clip's own level, hype words count extra), at least 7 s apart, away from the ending.
  */
-export function reactionWindows({audio,edl,words=[],duration}){
+export function reactionWindows({audio,edl,words=[],duration,faces=[]}){
  const step=.25,levels=[];
  for(const s of edl){if((s.kind||'main')!=='main')continue;const {rate,samples}=readPcm(audio,s.start,s.end),per=Math.round(rate*step);
   for(let i=0;i+per<=samples.length;i+=per){let sum=0;for(let k=i;k<i+per;k++)sum+=samples[k]*samples[k];const db=10*Math.log10(sum/per/32768/32768+1e-10);
    levels.push({at:s.outputStart+(i/rate)/(s.speed||1),db});}}
  const sorted=levels.map(l=>l.db).sort((a,b)=>a-b),median=sorted[Math.floor(sorted.length/2)]??-60;
  for(const w of words)if(HYPE.test(String(w.text).replace(/[^\p{L}']/gu,''))||/!$/.test(w.text))for(const l of levels)if(l.at>=w.start-.1&&l.at<=w.end)l.db+=3;
- const picks=[];
+ // The streamer's face (server/reactions.mjs): a big expression or a jolt of the head is the reaction itself, so those
+ // come first; loud seconds fill the rest. Face peaks are in source time and placed through the edit list.
+ const picks=[],toOutput=t=>{for(const s of edl){if((s.kind||'main')!=='main')continue;if(t>=s.start&&t<s.end)return s.outputStart+(t-s.start)/(s.speed||1);}return null;};
+ for(const f of [...faces].filter(f=>f.score>=1.8).sort((a,b)=>b.score-a.score)){if(picks.length>=3)break;const at=toOutput(f.t+.35);if(at===null||at<=3||at>=duration-2.5)continue;if(picks.every(p=>Math.abs(p-at)>=7))picks.push(at);}
  for(const l of [...levels].filter(l=>l.at>3&&l.at<duration-2.5&&l.db>=median+7).sort((a,b)=>b.db-a.db)){if(picks.length>=3)break;if(picks.every(p=>Math.abs(p-l.at)>=7))picks.push(l.at);}
  return [[0,Math.min(OPEN_ZOOM,duration)],...picks.sort((a,b)=>a-b).map(t=>[+Math.max(0,t-.35).toFixed(3),+Math.min(duration,t-.35+REACTION).toFixed(3)])];
 }
