@@ -27,30 +27,38 @@ export const titleCase=s=>String(s||'').replace(/[\p{L}\p{N}'’]+/gu,(w,at,all)
 function quotable(line){const s=dropProfanity(String(line||'').replace(/\s+/g,' ').trim()).replace(leadFiller,'').replace(/^[,.;:\s]+/,'').replace(/[,;:]+$/,'').trim();return s?s[0].toUpperCase()+s.slice(1):'';}
 // A quote earns a title only if it says something: no repeated words, at least two words that are not filler.
 const FILLER=new Set('okay ok alright yeah yes no like bro uh um oh yo so go what wait huh man dude bruh just the a and i you it is'.split(' '));
+// Everyday words that never make a topic for a title.
+const COMMON=new Set('there their theyre about would could should because gonna wanna going doing being thing things think thinking right really youre where which while still never always again maybe gotta yeah yeahs okay alright actually literally whatever something someone anything nothing everything other these those after before first people little bunch kinda sorta stuff guess saying talking looking getting coming called might through didnt doesnt dont cant wont isnt wasnt arent havent shouldnt wouldnt couldnt thats whats heres theres hello sorry thank thanks please'.split(' '));
 const meaningful=q=>{const w=q.toLowerCase().match(/[\p{L}\p{N}']+/gu)||[];return new Set(w).size===w.length&&w.filter(x=>!FILLER.has(x)).length>=2;};
 /**
  * Local "who did what" titles when no AI key is set, built only from evidence: the subject is the host (from the channel)
  * or a person named in/near the clip; the action comes from the reaction cues; otherwise a short clean quote from the peak.
  */
-export function localTitles(text,{category='clippable',peakText='',people=[],counts={},loudPeak=false}={}){
+export function localTitles(text,{category='clippable',peakText='',people=[],counts={},loudPeak=false,avoid}={}){
  const subject=people[0]||{name:'Streamer',short:'Streamer'},guest=people.find(p=>p.evidence==='named in the clip'&&p.name!==subject.name);
  const near=`${peakText} `,lines=String(text||'').split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
  const rate=s=>(strong.test(s)?3:0)+(laugh.test(s)?2:0)+(/[!?]$/.test(s)?1:0)+(near.includes(s.slice(0,20))?4:0)-(wordCount(quotable(s))<2?6:0)-(wordCount(quotable(s))>7?3:0);
- const best=lines.map(s=>({s,r:rate(s)})).sort((a,b)=>b.r-a.r)[0]?.s||'',quote=quotable(best),shortQuote=wordCount(quote)>=3&&wordCount(quote)<=6&&quote.length<=40&&/[?!.]$/.test(quote)&&meaningful(quote)?quote.replace(/\.$/,''):'';
+ const ranked=lines.map(s=>({s,r:rate(s)})).sort((a,b)=>b.r-a.r).map(x=>x.s),best=ranked[0]||'',quote=quotable(best),shortQuote=wordCount(quote)>=3&&wordCount(quote)<=6&&quote.length<=40&&/[?!.]$/.test(quote)&&meaningful(quote)?quote.replace(/\.$/,''):'';
  let action='';
  if(counts.laughs>=2)action="Can't Stop Laughing";
  else if(/\bno way\b/i.test(near))action="Can't Believe What Happened";
  else if(/\boh my (?:god|gosh)\b|\bomg\b/i.test(near))action='Loses It';
  else if(/\blet'?s go+(?:[!.,]|\s*$)/i.test(near))action='Celebrates Hard';
  else if(/\b(?:that'?s|this is) (?:insane|unbelievable)\b/i.test(near))action='Calls It Insane';
- let title;
- if(action)title=`${subject.name} ${action}${guest&&`${subject.name} ${action} With ${guest.short}`.length<=60?` With ${guest.short}`:''}`;
- else if(shortQuote)title=/\?$/.test(shortQuote)?`${subject.name} Asks “${titleCase(shortQuote)}”`:loudPeak&&/!$/.test(shortQuote)?`${subject.name} Yells “${titleCase(shortQuote)}”`:`${subject.name}: “${titleCase(shortQuote)}”`;
- else title=`${subject.name} Reacts ${guest?`With ${guest.short}`:'Live On Stream'}`;
- if(title.length>60)title=title.replace(subject.name,subject.short);
- title=titleCase(maskProfanity(title)).slice(0,60);
- let hook=title;
- if(wordCount(hook)>6)hook=shortQuote&&wordCount(shortQuote)<=6?`“${titleCase(shortQuote)}”`:wordCount(`${subject.short} ${action}`)<=6&&action?`${subject.short} ${action}`:({funny:'Wait for it…',highlight:'Wait for the reaction',clippable:'You have to see this'})[category]||'Wait for it…';
+ const finish=t=>{if(t.length>60)t=t.replace(subject.name,subject.short);return titleCase(maskProfanity(t)).slice(0,60);};
+ const quoted=q=>/\?$/.test(q)?`${subject.name} Asks “${titleCase(q)}”`:loudPeak&&/!$/.test(q)?`${subject.name} Yells “${titleCase(q)}”`:`${subject.name}: “${titleCase(q)}”`;
+ // Other lines from the clip, for when the best one is already another clip's title.
+ const more=[...new Set(ranked.map(quotable).filter(q=>wordCount(q)>=3&&wordCount(q)<=7&&q.length<=45&&meaningful(q)).map(q=>q.replace(/\.$/,'')))].filter(q=>q!==shortQuote);
+ const counted={};for(const w of String(text||'').toLowerCase().match(/[\p{L}']{5,}/gu)||[])if(!FILLER.has(w)&&!COMMON.has(w.replace(/'/g,'')))counted[w]=(counted[w]||0)+1;
+ const topic=Object.entries(counted).filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1])[0]?.[0];
+ const choices=[action&&{t:`${subject.name} ${action}${guest&&`${subject.name} ${action} With ${guest.short}`.length<=60?` With ${guest.short}`:''}`},shortQuote&&{t:quoted(shortQuote),q:shortQuote},...more.map(q=>({t:quoted(q),q})),
+  guest&&{t:`${subject.name} Reacts With ${guest.short}`},topic&&{t:`${subject.name} Talks About “${titleCase(maskProfanity(topic))}”`},{t:`${subject.name} Reacts Live On Stream`}].filter(Boolean).map(c=>({...c,t:finish(c.t)}));
+ // Every clip in a project gets its own title: skip ones already used, and number the last resort.
+ const used=t=>avoid?.has(t.toLowerCase());let pick=choices.find(c=>!used(c.t));
+ if(!pick){const base=choices[0].t;let n=2;while(used(`${base} (Part ${n})`.slice(0,60)))n++;pick={t:`${base.slice(0,60-` (Part ${n})`.length)} (Part ${n})`};}
+ avoid?.add(pick.t.toLowerCase());
+ const title=pick.t,hookQuote=pick.q||shortQuote;let hook=title;
+ if(wordCount(hook)>6)hook=hookQuote&&wordCount(hookQuote)<=6?`“${titleCase(hookQuote)}”`:wordCount(`${subject.short} ${action}`)<=6&&action?`${subject.short} ${action}`:({funny:'Wait for it…',highlight:'Wait for the reaction',clippable:'You have to see this'})[category]||'Wait for it…';
  return {title,hook:titleCase(hook)};
 }
 
@@ -129,10 +137,11 @@ export function pickClips(transcript,options={},{people={host:null,named:[]},cro
  }
  candidates.sort((a,b)=>b.raw-a.raw);const selected=[];
  for(const c of candidates){if(selected.some(s=>Math.max(0,Math.min(c.end,s.end)-Math.max(c.start,s.start))>Math.min(3,(c.end-c.start)*.1)))continue;selected.push(c);if(selected.length===wanted)break;}
+ const usedTitles=new Set();
  return validateCandidates(selected.map(c=>{
   const text=words.slice(c.i,c.j+1).map(w=>w.text).join(' '),peakText=words.slice(firstAt(c.p-4),firstAt(c.p+3)).map(w=>w.text).join(' ');
   const laughs=cues.range('laugh',c.i,c.j+1),hype=cues.range('strong',c.i,c.j+1),clipped=cues.range('clip',c.i,c.j+1),nearby=words.slice(firstAt(c.start-30),firstAt(c.end+15)).map(w=>w.text).join(' ');
-  const {title,hook}=localTitles(text,{category:c.category,peakText,people:clipPeople(people,nearby),counts:{laughs,hype},loudPeak:c.peak>1.1});
+  const {title,hook}=localTitles(text,{category:c.category,peakText,people:clipPeople(people,nearby),counts:{laughs,hype},loudPeak:c.peak>1.1,avoid:usedTitles});
   const reasons=[`Peak ${stamp(c.p-c.start)} in${[laughs&&`${laughs} laugh${laughs>1?'s':''}`,hype&&`${hype} hype word${hype>1?'s':''}`,clipped&&'"clip that" cue',c.peak>1.1&&'loud reaction',chatAt(c.p)>=1&&'chat went wild',gameAt(c.p)>=1.5&&'busy on-screen action',faceAt(c.p)>=2.5&&(FACE_LABELS[faceLabel(c.p)]||'big face reaction')].filter(Boolean).map(s=>' · '+s).join('')}`,`Setup ${Math.round(c.p-c.start)}s before the payoff`,`About ${Math.round(c.kept)}s after pause trimming`,...(shape?[`${shape.label} for this template`]:[]),...(c.crowd>=0?[`Viewers clipped this · ${c.crowd.toLocaleString('en-US')} view${c.crowd===1?'':'s'}`]:[]),...(c.lesson?[c.lesson]:[])];
   const keep=gameKeeps(signals,words.slice(c.i,c.j+1),c.start,c.end);
   return {start:c.start,end:c.end,...(keep.length?{keep}:{}),title,hook,score:Math.round(clamp(99*(1-Math.exp(-Math.max(0,c.raw)/40)),1,99)),reasons,category:c.category,peakAt:+(c.p-c.start).toFixed(2),titleSource:'local'};

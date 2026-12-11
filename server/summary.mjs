@@ -70,7 +70,8 @@ const textIn=(words,a,b)=>words.filter(w=>w.end>a&&w.start<b).map(w=>w.text).joi
 /** Who-did-what titles for summary moments: local first, then one batched AI request when a key is set. */
 export async function nameMoments(job,moments,transcript,stream,{env=process.env,fetchImpl}={}){
  const words=transcript.words||[],cues=cueSums(words);
- const items=moments.map((m,index)=>{const people=clipPeople(stream,textIn(words,m.start-30,m.end+15)),text=textIn(words,m.start,m.end),i=words.findIndex(w=>w.end>m.start),j=words.findLastIndex(w=>w.start<m.end);const local=localTitles(text,{category:m.category,peakText:text,people,counts:{laughs:i>=0&&j>=i?cues.range('laugh',i,j+1):0}});m.title=local.title;m.hook=pickHook(local.hook,m.title,people);return {index,people,text};});
+ const usedTitles=new Set();
+ const items=moments.map((m,index)=>{const people=clipPeople(stream,textIn(words,m.start-30,m.end+15)),text=textIn(words,m.start,m.end),i=words.findIndex(w=>w.end>m.start),j=words.findLastIndex(w=>w.start<m.end);const local=localTitles(text,{category:m.category,peakText:text,people,counts:{laughs:i>=0&&j>=i?cues.range('laugh',i,j+1):0},avoid:usedTitles});m.title=local.title;m.hook=pickHook(local.hook,m.title,people);return {index,people,text};});
  if(!metadataProviders(env).length)return moments;
  try{const r=await writeClipBatchAI({format:'shorts',sourceTitle:sourceName(job.title),contextText:job.options?.contextText||'',clips:items.map(it=>({index:it.index,category:moments[it.index].category,duration:moments[it.index].end-moments[it.index].start,people:it.people,transcript:it.text}))},{env,...(fetchImpl?{fetchImpl}:{})});if(r.error)console.warn("[summary titles]",r.error);for(const a of r.clips){const m=moments[a.index];if(!m||!a.title)continue;m.title=a.title;m.hook=pickHook(a.hook,a.title,items[a.index].people);}}catch(e){console.warn("[summary titles]",e.message);}
  return moments;

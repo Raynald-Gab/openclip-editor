@@ -66,3 +66,11 @@ test('default clips play close to a minute after pause trimming, never over 60 s
  // With the peak near the start there is no setup to lose: the end comes back, to a word followed by a pause when there is one.
  const early=fitPlayed(t.words,{start:400,end:480,peakAt:5},o);assert.ok(playedLength(t.words,early,o)<=60&&early.start===400&&early.end<480);
 });
+
+test('local titles skip ones already used, then fall back to other lines, a topic, or a part number',()=>{
+ const avoid=new Set(),people=[{name:'CaseOh',short:'CaseOh'}],text='we are driving the boat now. the boat is slow. why is the boat so slow?';
+ const titles=Array.from({length:6},()=>localTitles(text,{people,avoid}).title);
+ assert.equal(new Set(titles.map(t=>t.toLowerCase())).size,6,titles.join(' | '));
+ assert.ok(titles.some(t=>/Boat/.test(t)));assert.ok(titles.some(t=>/\(Part 2\)$/.test(t)));
+ assert.equal(localTitles(text,{people}).title,titles[0],'without a list the first choice is unchanged');
+});

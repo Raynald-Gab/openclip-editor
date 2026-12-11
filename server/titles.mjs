@@ -50,13 +50,15 @@ const genzVoice=(clip,job,templates)=>(templateMetadata(clip,job,templates)?.hoo
 export const titleOptions=(...list)=>{const seen=new Set();return list.flat().map(t=>tidy(t)).filter(t=>{const key=stripEmoji(t).toLowerCase();return t&&t.length<=60&&!seen.has(key)&&seen.add(key);}).slice(0,3);};
 /** Whether a clip's edit asks for meme action labels (its own settings over the project's, template defaults included). */
 export const wantsLabels=(clip,job)=>{try{return validateOptions({...job.options,...clip.settings}).actionLabels;}catch{return false;}};
-export async function titleClips(job,clips,transcript,{folder,env=process.env,fetchImpl,client,onStage,templates=EDIT_TEMPLATES}={}){
+export async function titleClips(job,clips,transcript,{folder,env=process.env,fetchImpl,client,onStage,templates=EDIT_TEMPLATES,taken=[]}={}){
  const words=transcript.words||[],stream=streamPeople(job,{folder}),cues=cueSums(words),yt=(t,c,people,k)=>youtubeTitle(t,c,job,people,{templates,k,max:60});
+ // Titles the owner typed are kept and never reused for another clip.
+ const usedTitles=new Set([...taken,...clips.filter(c=>c.titleEdited&&c.title).map(c=>c.title)].filter(Boolean).map(t=>tidy(t).toLowerCase()));
  const items=clips.map((c,index)=>{
   const nearby=textIn(words,c.start-30,c.end+15),people=clipPeople(stream,nearby),text=textIn(words,c.start,c.end);
   const peak=Number.isFinite(c.peakAt)?c.start+c.peakAt:(c.start+c.end)/2,peakLine=textIn(words,peak-4,peak+3);
   const i=words.findIndex(w=>w.end>c.start),j=words.findLastIndex(w=>w.start<c.end),laughs=i>=0&&j>=i?cues.range('laugh',i,j+1):0;
-  const local=localTitles(text,{category:c.category,peakText:peakLine,people,counts:{laughs}});
+  const local=c.titleEdited?localTitles(text,{category:c.category,peakText:peakLine,people,counts:{laughs}}):localTitles(text,{category:c.category,peakText:peakLine,people,counts:{laughs},avoid:usedTitles});
   return {index,people,text,peakLine,local};
  });
  // Local titles first, so every clip has a who-did-what title even if the AI call fails.
@@ -66,7 +68,9 @@ export async function titleClips(job,clips,transcript,{folder,env=process.env,fe
  onStage?.('Writing hooks and titles');
  try{
   const result=await writeClipBatchAI({format:job.options?.outputFormat||'shorts',sourceTitle:sourceName(job.title),contextText:job.options?.contextText||'',sourceUrl:job.source?.url||'',clips:clips.map((c,k)=>{const template=templateMetadata(c,job,templates);return {index:k,category:c.category,duration:c.end-c.start,people:items[k].people,peakLine:items[k].peakLine,transcript:items[k].text,...(template?{template,seed:c.id||k}:{}),...(wantsLabels(c,job)?{labels:true}:{})};})},{env,...(fetchImpl?{fetchImpl}:{}),...(client?{client}:{})});
-  out=out.map((c,k)=>{const a=result.clips[k]||{};const title=!c.titleEdited&&a.title?tidy(a.title):c.title,hook=c.hookEdited?c.hook:a.hook||!genzVoice(c,job,templates)?pickHook(a.hook||c.hook,title,items[k].people):genzHook(title,items[k].people)||c.hook;const next={...c,title,hook,...(!c.hookEdited&&genzVoice(c,job,templates)?{hookVoice:'genz'}:{}),titleOptions:titleOptions(yt(title,c,items[k].people),(c.titleEdited&&a.title?[a.title]:[]).map(t=>yt(t,c,items[k].people,1)),(a.altTitles||[]).map((t,n)=>yt(t,c,items[k].people,n+2))),titleSource:c.titleEdited?'owner':a.title?'ai':c.titleSource,settings:{...c.settings,...(c.hookEdited?{}:{hookText:hook})}};
+  // An AI title another clip already has gives way to this clip's own local title.
+  const aiSeen=new Set([...taken.filter(Boolean).map(t=>tidy(t)),...out.filter(c=>c.titleEdited).map(c=>c.title)].map(t=>t.toLowerCase()));
+  out=out.map((c,k)=>{const a=result.clips[k]||{};const fresh=!c.titleEdited&&a.title?tidy(a.title):'',title=fresh&&!aiSeen.has(fresh.toLowerCase())?fresh:c.title;aiSeen.add(title.toLowerCase());const hook=c.hookEdited?c.hook:a.hook||!genzVoice(c,job,templates)?pickHook(a.hook||c.hook,title,items[k].people):genzHook(title,items[k].people)||c.hook;const next={...c,title,hook,...(!c.hookEdited&&genzVoice(c,job,templates)?{hookVoice:'genz'}:{}),titleOptions:titleOptions(yt(title,c,items[k].people),(c.titleEdited&&a.title?[a.title]:[]).map(t=>yt(t,c,items[k].people,1)),(a.altTitles||[]).map((t,n)=>yt(t,c,items[k].people,n+2))),titleSource:c.titleEdited?'owner':a.title?'ai':c.titleSource,settings:{...c.settings,...(c.hookEdited?{}:{hookText:hook})}};
    const people=items[k].people,meta=templateMetadata(c,job,templates),ai=a.metadata&&{...localMetadata(next,job,people,{templates}),...a.metadata,categoryId:'24',generatedBy:`ai:${result.model}`};
    // AI packaging goes through the same template shaping, so case, emoji, length and hashtags hold even if the model ignored them.
    const shaped=ai&&meta?packageWithTemplate(ai,meta,{host:hostName(job,people),people,seed:c.id||c.title,source:[people[0]?.name,sourceName(job.title)].filter(Boolean).join(' · '),sourceUrl:job.source?.url||'',isShort:(c.settings?.outputFormat||job.options?.outputFormat||'shorts')!=='video'}):ai;

@@ -23,7 +23,7 @@ test('one batched AI call fills hooks, titles and metadata, but never replaces o
  assert.equal(calls.length,1,'one request for the whole project');assert.match(calls[0].messages[1].content,/People with evidence: Kai Cenat .*Duke Dennis/);
  assert.equal(aiTitles.status,'done');assert.equal(clips[0].title,'Duke Dennis Scares Kai Cenat');assert.equal(clips[0].settings.hookText,'Duke Scares Kai Cenat');assert.equal(clips[0].metadata.generatedBy,'ai:gemini-3.8-flash');
  assert.ok(!clips[0].metadata.tags.includes('profanity'));assert.match(clips[0].metadata.description,/Full stream: https:\/\/youtu\.be\/abc/);
- assert.match(clips[1].title,/^Kai Cenat /,'a guessed name (Adin Ross) is rejected and the local title kept');assert.equal(clips[1].titleSource,'local');
+ assert.match(clips[1].title,/^Kai Cenat\b/,'a guessed name (Adin Ross) is rejected and the local title kept');assert.equal(clips[1].titleSource,'local');
  assert.equal(clips[2].title,'My own title');assert.equal(clips[2].hook,'Mine');assert.equal(clips[2].settings.hookText,'Mine');
  assert.equal(fixNames('Kai Cenet',[{name:'Kai Cenat',short:'Kai'}]),'Kai Cenat');
 });
@@ -51,4 +51,15 @@ test('on-screen hooks always say who did what: quote-only hooks fall back to the
 test('title options keep the chosen title first, drop duplicates and anything over 60 characters',async()=>{
  const {titleOptions}=await import('../server/titles.mjs');
  assert.deepEqual(titleOptions('Kai Cenat Wins',['kai cenat wins','A'.repeat(61)],['Kai Cenat Cannot Believe It','Kai Cenat Celebrates','Kai Cenat Extra']),['Kai Cenat Wins','Kai Cenat Cannot Believe It','Kai Cenat Celebrates']);
+});
+
+test('every clip in a project gets its own title, with or without AI, and owner titles are never reused',async()=>{
+ const flat={duration:400,words:'so we are just here right now and we keep driving the boat to the dock and then the boat stops again'.split(' ').map((text,i)=>({start:20+i,end:20.6+i,text}))};
+ const many=[0,1,2,3,4].map(()=>clip({start:18,end:45,peakAt:6,category:'clippable'}));
+ const local=(await titleClips(job,many,flat,{env:{}})).clips.map(c=>c.title.toLowerCase());
+ assert.equal(new Set(local).size,local.length,local.join(' | '));
+ const owned=[clip({title:'Kai Cenat Drives the Boat',titleEdited:true}),clip(),clip()];
+ const same=await titleClips(job,owned,flat,{env:{GEMINI_API_KEY:'AQ.test'},fetchImpl:reply([0,1,2].map(index=>({index,title:'Kai Cenat Drives the Boat',hook:'Wait for it'})))});
+ const titles=same.clips.map(c=>c.title.toLowerCase());
+ assert.equal(same.clips[0].title,'Kai Cenat Drives the Boat');assert.equal(new Set(titles).size,3,titles.join(' | '));
 });
