@@ -37,3 +37,4 @@ scripts/audit-*.mjs
 scripts/start-full-*.mjs
 
 release/
+.claude/

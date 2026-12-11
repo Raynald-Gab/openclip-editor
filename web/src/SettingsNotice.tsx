@@ -3,7 +3,7 @@ import {KeyRound,RotateCcw,Sparkles} from 'lucide-react';
 import {openAiKeys} from './AiKeys';
 
 type Status={file:string|null;encoding:string|null;problems:string[];keys:Record<string,boolean>};
-const NAMES:Record<string,string>={GEMINI_API_KEY:'Gemini',GROQ_API_KEY:'Groq',OLLAMA:'Ollama',ANTHROPIC_API_KEY:'Claude',OPENAI_API_KEY:'OpenAI'};
+const NAMES:Record<string,string>={GEMINI_API_KEY:'Gemini',GROQ_API_KEY:'Groq',OLLAMA:'Ollama',OPENAI_API_KEY:'OpenAI'};
 
 /** Home page: which AI keys Clipster found in .env, and what to fix when a key isn't being picked up. */
 export default function SettingsNotice(){

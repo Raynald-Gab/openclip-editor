@@ -1,7 +1,6 @@
-import Anthropic from '@anthropic-ai/sdk';import {zodOutputFormat} from '@anthropic-ai/sdk/helpers/zod';import {z} from 'zod';
+import {z} from 'zod';
 import {dropProfanity} from './moments.mjs';import {titleCase} from './selection.mjs';import {unsupportedNames} from './people.mjs';import {shapeTitle,stripEmoji,normalizeTemplateMeta} from './context.mjs';
 // AI writes YouTube packaging from what was actually said in the clip; local code re-enforces YouTube's hard limits.
-const MODEL='claude-opus-5-5';
 const Draft=z.object({
  title:z.string().describe('Who-did-what hook title in Title Case, ideally 45-70 characters, never over 100'),
  description:z.string().describe('First two lines are the hook shown in search; then a short summary; then any chapters exactly as given'),
@@ -49,7 +48,7 @@ export function metadataPrompt({kind,format,sourceTitle,contextText,transcript,m
  return lines.join('\n');
 }
 
-// Free tiers first (Gemini, then Groq) unless METADATA_AI names one; Claude when only its key is set.
+// Free tiers first (Gemini, then Groq, then Ollama) unless METADATA_AI names one.
 const OPEN_PROVIDERS={
  // Gemini's free tier often answers "high demand" for its newest model, so a lighter model is tried next.
  gemini:{label:'Gemini',key:'GEMINI_API_KEY',url:'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',model:env=>env.GEMINI_MODEL||'gemini-3.8-flash',fallbacks:env=>String(env.GEMINI_FALLBACK_MODELS??'gemini-3.5-flash-lite').split(',').map(s=>s.trim()).filter(Boolean)},
@@ -63,12 +62,11 @@ const OPEN_PROVIDERS={
 export function ollamaBase(env=process.env){const host=String(env.OLLAMA_HOST||'').trim().replace(/\/+$/,'').replace(/\/v1$/,'');if(host)return /^https?:\/\//.test(host)?host:`http://${host.replace(/^0\.0\.0\.0/,'localhost')}`;return env.OLLAMA_API_KEY?'https://ollama.com':'http://localhost:11434';}
 const providerReady=(p,env)=>p.ready?p.ready(env):!!env[p.key];
 const modelsOf=(p,env)=>[...new Set([p.model(env),...p.fallbacks(env)])];
-const hasClaude=env=>!!(env.ANTHROPIC_API_KEY||env.ANTHROPIC_AUTH_TOKEN);
 /** Providers to try in order; a busy or rate-limited one hands over to the next. */
 export function metadataProviders(env=process.env){
  const pick=String(env.METADATA_AI||'').toLowerCase();
- if(pick==='claude')return hasClaude(env)?['claude']:[];if(OPEN_PROVIDERS[pick])return providerReady(OPEN_PROVIDERS[pick],env)?[pick]:[];
- return [...Object.keys(OPEN_PROVIDERS).filter(id=>providerReady(OPEN_PROVIDERS[id],env)),...(hasClaude(env)?['claude']:[])];
+ if(OPEN_PROVIDERS[pick])return providerReady(OPEN_PROVIDERS[pick],env)?[pick]:[];
+ return Object.keys(OPEN_PROVIDERS).filter(id=>providerReady(OPEN_PROVIDERS[id],env));
 }
 export const metadataProvider=env=>metadataProviders(env)[0]||null;
 const busy=message=>Object.assign(new Error(message),{busy:true});
@@ -98,31 +96,18 @@ async function askOpenProvider(id,{schema,system,user,env,fetchImpl,retryDelays,
  return {data:parsed.data,model:data.model||model,provider:id};
 }
 
-/** One structured request through the configured providers: free ones first, falling over when busy, then Claude. */
-export async function askAI({schema,system,user,maxTokens=16000,timeout=90000},{client,env=process.env,fetchImpl=fetch,retryDelays=[1000,3000],skip}={}){
- const providers=client?['claude']:metadataProviders(env);
+/** One structured request through the configured providers: free ones first, falling over to the next when busy. */
+export async function askAI({schema,system,user,timeout=90000},{env=process.env,fetchImpl=fetch,retryDelays=[1000,3000],skip}={}){
+ const providers=metadataProviders(env);
  if(!providers.length)throw new Error('No AI is set up. Add a free GEMINI_API_KEY or GROQ_API_KEY to .env, or OLLAMA_MODEL to use Ollama on this computer.');
  let lastError;
  // `skip` lets a multi-request batch stop retrying a provider that already proved busy.
- for(const provider of providers.filter(p=>p!=='claude'&&!skip?.has(p))){
+ for(const provider of providers.filter(p=>!skip?.has(p))){
   const models=modelsOf(OPEN_PROVIDERS[provider],env);
   for(const [k,model] of models.entries()){try{return await askOpenProvider(provider,{schema,system,user,env,fetchImpl,retryDelays:k<models.length-1?retryDelays.slice(0,1):retryDelays,timeout,model});}catch(error){if(!error.busy)throw error;lastError=error;}}
   skip?.add(provider);
  }
- if(skip&&!lastError&&!providers.includes('claude'))throw new Error('Every AI provider is busy right now.');
- if(!providers.includes('claude'))throw lastError;
- client??=new Anthropic();let response;
- try{response=await client.beta.messages.parse({model:MODEL,max_tokens:maxTokens,betas:['server-side-fallback-2026-07-01'],fallbacks:'default',output_config:{effort:'medium',format:zodOutputFormat(schema)},system,messages:[{role:'user',content:user}]});}
- catch(error){
-  if(error instanceof Anthropic.AuthenticationError)throw new Error('Claude rejected the API key. Check ANTHROPIC_API_KEY in your .env file.');
-  if(error instanceof Anthropic.RateLimitError)throw new Error('Claude is rate limiting requests right now. Try again in a minute.');
-  if(error instanceof Anthropic.APIConnectionError)throw new Error('Could not reach Claude. Check your internet connection.');
-  if(error instanceof Anthropic.APIError)throw new Error(`Claude request failed (${error.status}): ${error.message}`);
-  throw error;
- }
- if(response.stop_reason==='refusal')throw new Error('Claude declined to write metadata for this clip. Write the title and description yourself.');
- if(!response.parsed_output)throw new Error('Claude returned metadata in an unexpected shape. Try again.');
- return {data:response.parsed_output,model:response.model,provider:'claude'};
+ throw lastError||new Error('Every AI provider is busy right now.');
 }
 
 export async function writeMetadataAI(input,options={}){

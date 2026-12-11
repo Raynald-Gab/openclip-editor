@@ -26,7 +26,6 @@
     "installer": "node scripts/build-installer.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.4.0",
     "archiver": "^7.0.1",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",

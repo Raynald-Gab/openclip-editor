@@ -5,7 +5,7 @@
 import fs from 'node:fs';import path from 'node:path';import dotenv from 'dotenv';
 import {DATA} from './config.mjs';
 
-export const AI_KEYS=[['GEMINI_API_KEY','Gemini'],['GROQ_API_KEY','Groq'],['OLLAMA','Ollama'],['ANTHROPIC_API_KEY','Claude'],['OPENAI_API_KEY','OpenAI']];
+export const AI_KEYS=[['GEMINI_API_KEY','Gemini'],['GROQ_API_KEY','Groq'],['OLLAMA','Ollama'],['OPENAI_API_KEY','OpenAI']];
 // Ollama needs no key on this computer: it counts as set up with a model, a host or a cloud key.
 const aiReady=(key,env)=>key==='OLLAMA'?!!String(env.OLLAMA_API_KEY||env.OLLAMA_MODEL||env.OLLAMA_HOST||'').trim():!!String(env[key]||'').trim();
 const fromFile=new Set();let seen='',status={file:null,encoding:null,problems:[],keys:{}};

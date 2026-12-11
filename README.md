@@ -323,9 +323,8 @@ copy .env.example .env      # macOS/Linux: cp .env.example .env
 | `GROQ_API_KEY` | Same features, used as a backup if Gemini is busy | Free tier: <https://console.groq.com/keys> |
 | `OLLAMA_MODEL` | Same features with **Ollama on your own computer**: install [Ollama](https://ollama.com/download), run `ollama pull llama3.1`, then set `OLLAMA_MODEL=llama3.1`. Private, no key | Free (uses your computer) |
 | `OLLAMA_API_KEY` | Same features with **Ollama Cloud** (key from <https://ollama.com/settings/keys>; the model defaults to `gpt-oss:120b`) | Free tier |
-| `ANTHROPIC_API_KEY` | Same features with Claude, plus the optional Claude clip picker | Paid |
 | `OPENAI_API_KEY` | Optional OpenAI clip picker | Paid |
-| `METADATA_AI` | Leave blank to use the first one set up (Gemini, Groq, Ollama, then Claude), or force `gemini`, `groq`, `ollama` or `claude` | |
+| `METADATA_AI` | Leave blank to use the first one set up (Gemini, Groq, then Ollama), or force `gemini`, `groq` or `ollama` | |
 | `YOUTUBE_REGION` | Two-letter country for the trending chart used as title-style context | |
 
 Clipster picks up changes to `.env` by itself, no restart needed, and the home page shows which keys it found (or what is wrong with the file). AI features send transcript text to the provider you chose. Your keys stay in `.env` on your computer, and `.env` is never committed. Always review AI titles for names and facts before posting.

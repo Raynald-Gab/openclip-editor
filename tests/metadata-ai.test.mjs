@@ -14,17 +14,12 @@ test('the prompt carries the real transcript, chapters, credit link and trending
  const p=metadataPrompt({kind:'summary',format:'video',sourceTitle:'HALLOWEEN SPIDER-MAN STREAM',transcript:"I'm dying! Let's go!",moments:[{label:'FUN MOMENT',title:"I'm dying!"}],chapters:[{line:'0:00 Fun moment · I\'m dying!'}],trending:[{title:'Speed meets Spider-Man',tags:['speed','spiderman']}],sourceUrl:'https://youtu.be/abc'});
  assert.match(p,/regular video/);assert.match(p,/I'm dying! Let's go!/);assert.match(p,/exactly, one per line/);assert.match(p,/style reference only/);assert.match(p,/youtu\.be\/abc/);
 });
-test('Claude is called once with structured output and fallbacks; refusals become a clear message',async()=>{
- const calls=[];const client=reply=>({beta:{messages:{parse:async req=>{calls.push(req);return reply;}}}});
- const ok=await writeMetadataAI({kind:'clip',format:'shorts',sourceTitle:'Stream',transcript:'hi'},{client:client({stop_reason:'end_turn',model:'claude-opus-5-5',parsed_output:{title:'He did not expect that',description:'Hook\nMore',hashtags:['shorts'],tags:['irl'],rationale:'Surprise.'}})});
- assert.equal(ok.title,'He did not expect that');assert.equal(calls[0].model,'claude-opus-5-5');assert.equal(calls[0].fallbacks,'default');assert.deepEqual(calls[0].betas,['server-side-fallback-2026-07-01']);assert.equal(calls[0].output_config.format.type,'json_schema');
- await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{client:client({stop_reason:'refusal',parsed_output:null})}),/declined/);
- await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{client:client({stop_reason:'end_turn',parsed_output:null})}),/unexpected shape/);
-});
-test('free providers: Gemini is preferred, then Groq, then Claude; METADATA_AI overrides',()=>{
- assert.equal(metadataProvider({}),null);assert.equal(metadataProvider({ANTHROPIC_API_KEY:'a',GROQ_API_KEY:'g'}),'groq');
+test('free providers: Gemini is preferred, then Groq, then Ollama; METADATA_AI overrides; no Claude',async()=>{
+ assert.equal(metadataProvider({}),null);assert.equal(metadataProvider({ANTHROPIC_API_KEY:'a'}),null,'a Claude key is not used');
+ assert.equal(metadataProvider({ANTHROPIC_API_KEY:'a',GROQ_API_KEY:'g'}),'groq');
  assert.equal(metadataProvider({ANTHROPIC_API_KEY:'a',GROQ_API_KEY:'g',GEMINI_API_KEY:'m'}),'gemini');
- assert.equal(metadataProvider({METADATA_AI:'claude',ANTHROPIC_API_KEY:'a',GEMINI_API_KEY:'m'}),'claude');assert.equal(metadataProvider({METADATA_AI:'groq',GEMINI_API_KEY:'m'}),null);
+ assert.equal(metadataProvider({METADATA_AI:'claude',ANTHROPIC_API_KEY:'a',GEMINI_API_KEY:'m'}),'gemini','an old METADATA_AI=claude falls back to the free providers');assert.equal(metadataProvider({METADATA_AI:'groq',GEMINI_API_KEY:'m'}),null);
+ await assert.rejects(writeMetadataAI({kind:'clip',format:'shorts',transcript:'x'},{env:{ANTHROPIC_API_KEY:'a'}}),/No AI is set up/);
 });
 test('Gemini drafts go through the OpenAI-compatible endpoint and the same YouTube limits',async()=>{
  const calls=[],reply=(status,content)=>async(url,init)=>{calls.push({url,init});return {ok:status<400,status,json:async()=>({model:'gemini-2.5-flash',choices:[{message:{content}}]})};};
