@@ -26,7 +26,9 @@ test('scan regions: the draft’s candidates are padded and joined with the loud
  const top=candidates[0];assert.ok(regions.some(r=>r.start<=Math.max(0,top.start-PAD_BEFORE)+1e-6&&r.end>=top.end+PAD_AFTER-1e-6),'with padding');
  assert.ok(regions.reduce((n,r)=>n+r.end-r.start,0)<d.duration*.5,'far less than the whole stream');
 });
-test('fast scan: draft, hot spots, then only the chosen windows; finished steps are not redone',async()=>{
+test('fast scan: draft, hot spots, then only the chosen windows; finished steps are not redone',async t=>{
+ // Full speed: three transcribers side by side (Easy on my computer runs one; checked below).
+ const {loadMode,setLoadMode}=await import('../server/load.mjs'),was=loadMode();setLoadMode('full');t.after(()=>setLoadMode(was));
  const folder=tmp('scan');const calls=[];const d=draft();
  const runWorker=async(name,args)=>{calls.push([name,args]);
   if(name==='hotspots.py')fs.writeFileSync(args[2],JSON.stringify({regions:[{start:9000,end:9120}]}));
@@ -67,4 +69,19 @@ test('coverage clamp: a word whose end ran into a later window is cut at its own
  // The real case: "fuck" at 765.97 with its end mapped to 3479.68.
  assert.deepEqual(clampToCoverage([{start:765.97,end:3479.684,text:'fuck'},{start:710,end:710.4,text:'ok'},{start:900,end:901,text:'stray'}],cov),[{start:765.97,end:800,text:'fuck'},{start:710,end:710.4,text:'ok'}]);
  assert.deepEqual(clampToCoverage([{start:1,end:2}],undefined),[{start:1,end:2}],'a full transcript is left alone');
+});
+
+test('easy on the computer: the fast scan transcribes with one process and fewer threads',async t=>{
+ const {loadMode,setLoadMode}=await import('../server/load.mjs'),was=loadMode();setLoadMode('light');t.after(()=>setLoadMode(was));
+ const folder=tmp('scan-light');const calls=[];const d=draft();
+ const runWorker=async(name,args)=>{calls.push([name,args]);
+  if(name==='hotspots.py')fs.writeFileSync(args[2],JSON.stringify({regions:[{start:9000,end:9120}]}));
+  else if(args.includes('--draft'))fs.writeFileSync(args[1],JSON.stringify(d));
+  else{const regions=JSON.parse(fs.readFileSync(args[args.indexOf('--regions')+1],'utf8'));fs.writeFileSync(args[1],JSON.stringify({words:regions.flatMap(r=>[0,1,2].map(i=>({start:r.start+i,end:r.start+i+.5,text:'w'}))),segments:[],coverage:regions.map(r=>[r.start,r.end]),duration:d.duration,language:'en'}));}
+  return {stdout:''};};
+ const job={options:validateOptions({model:'small.en'}),sourcePath:path.join(folder,'source.mp4'),source:{type:'twitch',kind:'video'}};
+ await fastScan(job,folder,{audio:'audio.wav',duration:d.duration,runWorker,update:()=>{}});
+ const finals=calls.filter(c=>c[0]==='transcribe.py'&&!c[1].includes('--draft'));
+ assert.equal(finals.length,1);assert.equal(finals[0][1][finals[0][1].indexOf('--threads')+1],'3');
+ const drafted=calls.find(c=>c[1].includes('--draft'))[1];assert.equal(drafted[drafted.indexOf('--threads')+1],'3');
 });

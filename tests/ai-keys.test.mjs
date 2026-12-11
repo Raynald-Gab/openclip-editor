@@ -6,7 +6,10 @@ test('a pasted key is cleaned, and a wrong one is refused in plain words',()=>{
  assert.equal(cleanKey('GEMINI_API_KEY',`  "${gemini}" `),gemini);
  assert.equal(cleanKey('GROQ_API_KEY',`GROQ_API_KEY=${groq}`),groq);
  assert.equal(cleanKey('GROQ_API_KEY',''),'');
- assert.throws(()=>cleanKey('GEMINI_API_KEY',groq),/starts with "AIza"/);
+ assert.throws(()=>cleanKey('GEMINI_API_KEY',groq),/starts with "AQ\."/);
+ // AI Studio's new keys (2026) start with "AQ." and are accepted as they are.
+ const fresh='AQ.Ab8RN6'+'z'.repeat(40);assert.equal(cleanKey('GEMINI_API_KEY',` ${fresh} `),fresh);
+ assert.throws(()=>cleanKey('GEMINI_API_KEY','AQAb8RN6'+'z'.repeat(40)),/starts with "AQ\."/);
  assert.throws(()=>cleanKey('GROQ_API_KEY','gsk_ has spaces in it and more'),/doesn't look like/);
 });
 test('keys replace their line (also a commented-out one) and keep the rest of .env',()=>{

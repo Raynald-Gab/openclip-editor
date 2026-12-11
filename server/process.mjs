@@ -1,9 +1,9 @@
-import {spawn} from 'node:child_process';import {StringDecoder} from 'node:string_decoder';import fs from 'node:fs';import path from 'node:path';import {localEnv,ROOT} from './config.mjs';
+import {spawn} from 'node:child_process';import {StringDecoder} from 'node:string_decoder';import fs from 'node:fs';import path from 'node:path';import {localEnv,ROOT} from './config.mjs';import {easeProcess,easeFfmpeg,helperThreads} from './load.mjs';
 export async function run(command,args,{cwd=ROOT,signal,onLine,logFile,timeout=60*60*1000,idleTimeout=0,maxOutput=2_000_000,env={}}={}){
  if(signal?.aborted)throw new Error('Job cancelled');
  for(const value of [timeout,idleTimeout])if(!Number.isFinite(value)||value<0||value>2147483647)throw new Error('Invalid subprocess timeout');
  return new Promise((resolve,reject)=>{
-  const child=spawn(command,args,{cwd,env:localEnv(env),windowsHide:true,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});let stdout='',stderr='',buffer='',errBuffer='',settled=false,timedOut=false;
+  const threads=helperThreads(),child=spawn(command,easeFfmpeg(command,args),{cwd,env:localEnv({OMP_NUM_THREADS:threads,MKL_NUM_THREADS:threads,...env}),windowsHide:true,detached:process.platform!=='win32',stdio:['ignore','pipe','pipe']});easeProcess(child.pid);let stdout='',stderr='',buffer='',errBuffer='',settled=false,timedOut=false;
   const log=logFile?fs.createWriteStream(logFile,{flags:'a'}):null;
   const terminate=()=>{if(!child.pid||child.exitCode!==null)return;if(process.platform==='win32'){const killer=spawn('taskkill',['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});killer.on('error',()=>child.kill());}else{try{process.kill(-child.pid,'SIGTERM');}catch{child.kill();}}};
   let idleTimer;const timer=timeout>0?setTimeout(()=>{timedOut='absolute';terminate();},timeout):null;
@@ -51,6 +51,8 @@ export function crashHint(code){
  switch(Number(code)>>>0){
   case 0xC0000005:case 0xC0000409:case 0xC0000374:return `The local speech or video helper crashed. On Windows this is almost always an outdated Microsoft Visual C++ Runtime: install the latest one from ${VC_RUNTIME_URL}, restart the computer, then press Retry`;
   case 0xC0000135:case 0xC0000139:return `A Windows component the local helper needs is missing: install the Microsoft Visual C++ Runtime from ${VC_RUNTIME_URL}, then press Retry`;
+  // STATUS_DLL_INIT_FAILED: Windows refuses to start new programs while it shuts down, logs off or goes to sleep.
+  case 0xC0000142:return 'Windows was shutting down or going to sleep, so the helper could not start. Keep the computer on while Clipster works, then press Retry';
   case 0xC000001D:return 'The local speech model needs a newer processor (it uses AVX instructions this CPU does not have). Transcription cannot run on this computer';
   default:return null;}
 }

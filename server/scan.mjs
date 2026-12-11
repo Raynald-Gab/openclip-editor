@@ -6,7 +6,7 @@
 //     loudest / busiest stretches from workers/hotspots.py so quiet-but-wild gameplay is not missed;
 //  3. transcribes only those windows with the chosen model, for titles and captions.
 // The transcript records `coverage`; a moment added by hand outside it is transcribed on demand (ensureTranscribed).
-import fs from 'node:fs';import path from 'node:path';
+import fs from 'node:fs';import path from 'node:path';import {light} from './load.mjs';
 import {run} from './process.mjs';import {PYTHON,ROOT} from './config.mjs';import {writeJsonAtomic} from './atomic.mjs';
 import {pickClips} from './selection.mjs';import {streamPeople} from './people.mjs';import {loadCrowd,crowdFile} from './twitch-clips.mjs';
 
@@ -39,7 +39,7 @@ function progressLine(onProgress){return line=>{let e;try{e=JSON.parse(line);}ca
 
 /** The draft runs the batched decoder in one process (see workers/transcribe.py --draft). */
 async function draftPass({audio,draftFile,folder,model,options,duration,signal,update,runWorker}){
- await runWorker('transcribe.py',[audio,draftFile,'--model',model,'--language',options.language,'--draft','--threads','6','--min-words','0'],{signal,logFile:path.join(folder,'draft.log'),onLine:progressLine((p,e)=>update(.6*p,Number.isFinite(e.processedSeconds)?`Quick pass over the whole stream · ${Math.round(e.processedSeconds/60)} of ${Math.round(duration/60)} min`:'Quick pass over the whole stream'))});
+ await runWorker('transcribe.py',[audio,draftFile,'--model',model,'--language',options.language,'--draft','--threads',light()?'3':'6','--min-words','0'],{signal,logFile:path.join(folder,'draft.log'),onLine:progressLine((p,e)=>update(.6*p,Number.isFinite(e.processedSeconds)?`Quick pass over the whole stream · ${Math.round(e.processedSeconds/60)} of ${Math.round(duration/60)} min`:'Quick pass over the whole stream'))});
 }
 
 /**
@@ -55,7 +55,8 @@ export function balancedGroups(regions,parts=FINAL_PARTS){
 }
 /** Transcribe the chosen windows with the job's model, a group per process, and join them into transcript.json. */
 async function finalPass({audio,transcriptFile,folder,options,regions,total,duration,signal,update,runWorker}){
- const groups=balancedGroups(regions),done=new Array(groups.length).fill(0),threads=groups.length>1?'4':'6';
+ // Easy on the computer: one transcriber at a time instead of three side by side.
+ const groups=balancedGroups(regions,light()?1:FINAL_PARTS),done=new Array(groups.length).fill(0),threads=light()?'3':groups.length>1?'4':'6';
  const report=()=>{const sum=done.reduce((a,b)=>a+b,0);update(.65+.35*Math.min(1,sum/total),`Transcribing likely moments · ${Math.round(sum/60)} of ${Math.round(total/60)} min`);};
  const outputs=await Promise.all(groups.map(async(group,k)=>{
   const out=path.join(folder,`transcript-part-${k+1}.json`),file=path.join(folder,`scan-regions-${k+1}.json`);

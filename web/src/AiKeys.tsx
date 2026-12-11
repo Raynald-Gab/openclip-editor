@@ -3,7 +3,7 @@ import {Sparkles,X,Check,Loader2,CircleAlert,ArrowUpRight,Trash2} from 'lucide-r
 
 type KeyState={set:boolean;end?:string};type Status={keys:Record<string,KeyState>;first:string};
 const PROVIDERS=[
- {id:'gemini',name:'GEMINI_API_KEY',label:'Gemini',where:'Google AI Studio',url:'https://aistudio.google.com/app/apikey',hint:'AIza…',note:'Free, no card. Best for picking moments and writing titles.'},
+ {id:'gemini',name:'GEMINI_API_KEY',label:'Gemini',where:'Google AI Studio',url:'https://aistudio.google.com/app/apikey',hint:'AQ.… or AIza…',note:'Free, no card. Best for picking moments and writing titles.'},
  {id:'groq',name:'GROQ_API_KEY',label:'Groq',where:'Groq Console',url:'https://console.groq.com/keys',hint:'gsk_…',note:'Free and very fast. Takes over when Gemini is busy.'},
 ] as const;
 /** Opens the AI keys window from anywhere (for example the home page notice). */

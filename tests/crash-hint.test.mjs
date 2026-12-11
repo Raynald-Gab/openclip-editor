@@ -3,7 +3,7 @@ import {crashHint,run,VC_RUNTIME_URL} from '../server/process.mjs';
 
 test('windows crashes: the user’s 3221225477 explains the Visual C++ Runtime fix instead of raw progress lines',()=>{
  assert.match(crashHint(3221225477),/outdated Microsoft Visual C\+\+ Runtime/);assert.ok(crashHint(3221225477).includes(VC_RUNTIME_URL));
- assert.match(crashHint(0xC0000409),/Visual C\+\+ Runtime/);assert.match(crashHint(0xC0000135),/missing/);assert.match(crashHint(0xC000001D),/AVX/);
+ assert.match(crashHint(0xC0000409),/Visual C\+\+ Runtime/);assert.match(crashHint(0xC0000135),/missing/);assert.match(crashHint(0xC000001D),/AVX/);assert.match(crashHint(0xC0000142),/shutting down or going to sleep/);
  assert.equal(crashHint(1),null);assert.equal(crashHint(2),null);
 });
 test('windows crashes: a crashing helper’s error says what to do',{skip:process.platform!=='win32'},async()=>{

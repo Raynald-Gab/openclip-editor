@@ -1,7 +1,7 @@
 // CPU + GPU processing. The video card encodes (and decodes) while the CPU draws captions and effects; the CPU takes over
 // by itself whenever a GPU step fails. The mode is saved in work/hardware.json; OPENCLIP_DEVICE in .env wins over it.
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
-import {run} from './process.mjs';import {WORK,PYTHON,ROOT} from './config.mjs';import {writeJsonAtomic} from './atomic.mjs';
+import {run} from './process.mjs';import {WORK,PYTHON,ROOT} from './config.mjs';import {loadMode,light} from './load.mjs';import {writeJsonAtomic} from './atomic.mjs';
 
 /** auto: CPU and GPU together. cpu: never touch the video card. */
 export const MODES=['auto','cpu'];
@@ -12,7 +12,7 @@ const fixed=()=>{const v=process.env.OPENCLIP_DEVICE;return MODES.includes(v)&&v
 // The speech workers inherit the environment, so the choice reaches them as OPENCLIP_DEVICE.
 const share=value=>{shared=value;process.env.OPENCLIP_DEVICE=value;return value;};
 export function hardwareMode(){const set=fixed();if(set)return set;if(!mode){try{mode=JSON.parse(fs.readFileSync(FILE,'utf8')).mode;}catch{/* not chosen yet */}if(!MODES.includes(mode))mode='auto';}return share(mode);}
-export function setHardwareMode(next){if(!MODES.includes(next))throw new Error('Choose auto or cpu');if(fixed())throw new Error('OPENCLIP_DEVICE is set in .env. Remove it there to choose here');fs.mkdirSync(WORK,{recursive:true});writeJsonAtomic(FILE,{mode:next});mode=next;return share(next);}
+export function setHardwareMode(next){if(!MODES.includes(next))throw new Error('Choose auto or cpu');if(fixed())throw new Error('OPENCLIP_DEVICE is set in .env. Remove it there to choose here');fs.mkdirSync(WORK,{recursive:true});let saved={};try{saved=JSON.parse(fs.readFileSync(FILE,'utf8'));}catch{}writeJsonAtomic(FILE,{...saved,mode:next});mode=next;return share(next);}
 
 // Quality numbers are matched to x264's CRF: NVENC's CQ and AMF's QP sit a little higher for the same look.
 const ENCODERS=[
@@ -28,9 +28,9 @@ export function gpuEncoder(){found??=(async()=>{
  return null;})();return found;}
 
 const cores=()=>os.availableParallelism?.()||os.cpus().length;
-export const cpuArgs=(crf,preset='veryfast')=>['-c:v','libx264','-preset',preset,'-crf',String(crf),'-threads','4'];
+export const cpuArgs=(crf,preset='veryfast')=>['-c:v','libx264','-preset',preset,'-crf',String(crf),'-threads',light()?'2':'4'];
 /** How many clips to edit at the same time: the GPU frees enough CPU for two. */
-export async function renderSlots(){return hardwareMode()!=='cpu'&&cores()>=8&&await gpuEncoder()?2:1;}
+export async function renderSlots(){return !light()&&hardwareMode()!=='cpu'&&cores()>=8&&await gpuEncoder()?2:1;}
 /**
  * Run one FFmpeg encode on the GPU when there is one, else (or if that fails) on the CPU.
  * `make({decode,video,filterThreads})` returns the FFmpeg arguments: `decode` goes before each source video's -i.
@@ -38,7 +38,7 @@ export async function renderSlots(){return hardwareMode()!=='cpu'&&cores()>=8&&a
  */
 export async function encode(make,{crf=20,preset='veryfast',runCommand=run,encoder=gpuEncoder,onFallback}={},options={}){
  const gpu=hardwareMode()==='cpu'?null:await encoder();
- if(gpu){const filterThreads=String(Math.max(2,Math.min(8,Math.floor(cores()/2))));
+ if(gpu){const filterThreads=String(light()?2:Math.max(2,Math.min(8,Math.floor(cores()/2))));
   // GPU decode can refuse a file (an unusual codec or profile) that the encoder is fine with, so it is dropped first.
   for(const decode of [['-hwaccel',gpu.hwaccel],[]])try{await runCommand('ffmpeg',make({decode,video:gpu.args(crf),filterThreads}),options);return gpu.name;}
   catch(e){if(options.signal?.aborted)throw e;onFallback?.(e);}}
@@ -51,4 +51,4 @@ import gpu,json;print(json.dumps(gpu.status()))`;
 let speech=null;
 /** Whether speech recognition can use an NVIDIA card: {cuda, libraries}. */
 export function speechGpu({fresh=false}={}){if(fresh)speech=null;speech??=run(PYTHON,['-c',speechCheck,path.join(ROOT,'workers')],{timeout:60000}).then(r=>JSON.parse(r.stdout.trim().split(/\r?\n/).at(-1))).catch(()=>({cuda:false,libraries:false}));return speech;}
-export async function hardwareStatus(){const [gpu,voice]=await Promise.all([gpuEncoder(),speechGpu()]);return {mode:hardwareMode(),locked:!!fixed(),cores:cores(),encoder:gpu?.name||null,speech:voice,slots:await renderSlots()};}
+export async function hardwareStatus(){const [gpu,voice]=await Promise.all([gpuEncoder(),speechGpu()]);return {mode:hardwareMode(),load:loadMode(),locked:!!fixed(),cores:cores(),encoder:gpu?.name||null,speech:voice,slots:await renderSlots()};}

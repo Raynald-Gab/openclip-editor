@@ -1,4 +1,4 @@
-import {campaignFor} from './campaign-local.mjs';import {registerMedia} from './media.mjs';import {registerMyTemplates} from './my-templates.mjs';import {hardwareStatus,setHardwareMode} from './hardware.mjs';
+import {campaignFor} from './campaign-local.mjs';import {registerMedia} from './media.mjs';import {registerMyTemplates} from './my-templates.mjs';import {hardwareStatus,setHardwareMode} from './hardware.mjs';import {setLoadMode} from './load.mjs';
 import express from 'express';import {getLanguage,setLanguage,readStrings,saveStrings,validLanguage,aiTranslate,aiTranslateReady,aiTranslateCaptions} from './ui-language.mjs';import multer from 'multer';import archiver from 'archiver';import fs from 'node:fs';import path from 'node:path';
 import {autoThumbnail,summaryText} from './autothumb.mjs';
 import {clipFacecam,faceToolsProblem} from './stack.mjs';
@@ -68,7 +68,7 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
   try{res.json({lines:await aiTranslateCaptions(from,to,lines)});}catch(e){throw fail(e.message);}});
  // CPU + GPU (server/hardware.mjs): what this computer can use, and the owner's choice.
  app.get('/api/hardware',async(req,res)=>res.json(await hardwareStatus()));
- app.put('/api/hardware',async(req,res)=>{try{setHardwareMode(req.body?.mode);}catch(e){throw fail(e.message);}res.json(await hardwareStatus());});
+ app.put('/api/hardware',async(req,res)=>{try{if(req.body?.mode!==undefined)setHardwareMode(req.body.mode);if(req.body?.load!==undefined)setLoadMode(req.body.load);}catch(e){throw fail(e.message);}res.json(await hardwareStatus());});
  app.get('/api/settings-check',(req,res)=>res.json(envStatus()));
  // AI keys window (web/src/AiKeys.tsx): keys go into .env; only whether each is set comes back.
  app.get('/api/settings/ai-keys',(req,res)=>res.json(aiKeyStatus()));

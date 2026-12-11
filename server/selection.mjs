@@ -84,7 +84,7 @@ export function pickClips(transcript,options={},{people={host:null,named:[]},cro
  for(const c of crowd){if(!Number.isFinite(c.start)||!Number.isFinite(c.end))continue;const w=crowdWeight(c.views),a=clamp(Math.floor(Math.max(c.start,c.end-12)),0,secs),b=clamp(Math.ceil(c.end),0,secs);for(let t=a;t<=b;t++){cue[t]+=w;speech[t]=1;}}
  // Live chat (Twitch, recorded while the stream was live): a spike of messages, laughs and hype emotes marks a moment.
  const chatty=chatSignal(chat,secs);for(let t=0;t<=secs;t++)if(chatty[t]>0){cue[t]+=1.5*chatty[t];if(chatty[t]>=1)speech[t]=1;}
- for(let t=0;t<=secs;t++)if(face.value[t]>=1.2){cue[t]+=1.2*face.value[t];if(face.value[t]>=2)speech[t]=1;}
+ for(let t=0;t<=secs;t++)if(face.value[t]>=2){cue[t]+=1.2*face.value[t];if(face.value[t]>=2.5)speech[t]=1;}
  const chatAt=t=>Math.max(...[-2,-1,0,1,2].map(d=>chatty[clamp(Math.round(t)+d,0,secs)]||0));
  const crowdHit=(start,end)=>crowd.filter(c=>Math.min(end,c.end)-Math.max(start,c.end-12)>=6).reduce((m,c)=>Math.max(m,c.views||0),-1);
  const excite=new Float32Array(secs+1);
@@ -118,13 +118,13 @@ export function pickClips(transcript,options={},{people={host:null,named:[]},cro
     const settleTail=loud.at(Math.max(start,end-1.5),end).ratio,settle=loud.available?2*clamp(loud.at(p-1,p+1).ratio-settleTail,0,2):0;
     const fit=(k>=lo&&k<=hi?0:-1.2*(k<lo?lo-k:k-hi))-.25*Math.abs(k-target),dead=-.8*(longGap[j]-longGap[i]),thin=(j+1-i)/len<1?-4:0;
     const ending=shape?.ending?(cues.range('laugh',firstAt(end-3),j+1)?4:0)+(cues.range('strong',firstAt(end-3),j+1)?2:0):0;
-    const raw=base+setup+payoff+settle+fit+dead+thin+reveal+ending+finish(j)+2*gameAt(p)+2*chatAt(p)+1.5*faceAt(p)+(/[!?]$/.test(words[j].text)?1:0);
+    const raw=base+setup+payoff+settle+fit+dead+thin+reveal+ending+finish(j)+2*gameAt(p)+2*chatAt(p)+1.5*Math.max(0,faceAt(p)-1)+(/[!?]$/.test(words[j].text)?1:0);
     if(!best||raw>best.raw)best={start:+start.toFixed(3),end:+end.toFixed(3),i,j,p,raw,category,scores,peak,kept:k};
    }
   }
   if(best){const views=crowdHit(best.start,best.end);if(views>=0){best.crowd=views;best.raw+=Math.min(15,3+3*Math.log10(1+views));}
    // What the owner's channel rewards (server/learning.mjs): a small bonus or penalty per trait, from real view counts.
-   if(lessons){const traits=[cues.range('laugh',best.i,best.j+1)&&'laugh',cues.range('strong',best.i,best.j+1)&&'hype',cues.range('clip',best.i,best.j+1)&&'clipCue',best.peak>1.1&&'loud',gameAt(p)>=1.5&&'action',chatAt(p)>=1&&'chat',faceAt(p)>=1.8&&'face',views>=0&&'crowd',`category:${best.category}`].filter(Boolean),{bonus,note}=lessonBonus(lessons,traits);best.raw+=bonus;best.lesson=note;}
+   if(lessons){const traits=[cues.range('laugh',best.i,best.j+1)&&'laugh',cues.range('strong',best.i,best.j+1)&&'hype',cues.range('clip',best.i,best.j+1)&&'clipCue',best.peak>1.1&&'loud',gameAt(p)>=1.5&&'action',chatAt(p)>=1&&'chat',faceAt(p)>=2.5&&'face',views>=0&&'crowd',`category:${best.category}`].filter(Boolean),{bonus,note}=lessonBonus(lessons,traits);best.raw+=bonus;best.lesson=note;}
    candidates.push(best);}
  }
  candidates.sort((a,b)=>b.raw-a.raw);const selected=[];
@@ -133,7 +133,7 @@ export function pickClips(transcript,options={},{people={host:null,named:[]},cro
   const text=words.slice(c.i,c.j+1).map(w=>w.text).join(' '),peakText=words.slice(firstAt(c.p-4),firstAt(c.p+3)).map(w=>w.text).join(' ');
   const laughs=cues.range('laugh',c.i,c.j+1),hype=cues.range('strong',c.i,c.j+1),clipped=cues.range('clip',c.i,c.j+1),nearby=words.slice(firstAt(c.start-30),firstAt(c.end+15)).map(w=>w.text).join(' ');
   const {title,hook}=localTitles(text,{category:c.category,peakText,people:clipPeople(people,nearby),counts:{laughs,hype},loudPeak:c.peak>1.1});
-  const reasons=[`Peak ${stamp(c.p-c.start)} in${[laughs&&`${laughs} laugh${laughs>1?'s':''}`,hype&&`${hype} hype word${hype>1?'s':''}`,clipped&&'"clip that" cue',c.peak>1.1&&'loud reaction',chatAt(c.p)>=1&&'chat went wild',gameAt(c.p)>=1.5&&'busy on-screen action',faceAt(c.p)>=1.8&&(FACE_LABELS[faceLabel(c.p)]||'big face reaction')].filter(Boolean).map(s=>' · '+s).join('')}`,`Setup ${Math.round(c.p-c.start)}s before the payoff`,`About ${Math.round(c.kept)}s after pause trimming`,...(shape?[`${shape.label} for this template`]:[]),...(c.crowd>=0?[`Viewers clipped this · ${c.crowd.toLocaleString('en-US')} view${c.crowd===1?'':'s'}`]:[]),...(c.lesson?[c.lesson]:[])];
+  const reasons=[`Peak ${stamp(c.p-c.start)} in${[laughs&&`${laughs} laugh${laughs>1?'s':''}`,hype&&`${hype} hype word${hype>1?'s':''}`,clipped&&'"clip that" cue',c.peak>1.1&&'loud reaction',chatAt(c.p)>=1&&'chat went wild',gameAt(c.p)>=1.5&&'busy on-screen action',faceAt(c.p)>=2.5&&(FACE_LABELS[faceLabel(c.p)]||'big face reaction')].filter(Boolean).map(s=>' · '+s).join('')}`,`Setup ${Math.round(c.p-c.start)}s before the payoff`,`About ${Math.round(c.kept)}s after pause trimming`,...(shape?[`${shape.label} for this template`]:[]),...(c.crowd>=0?[`Viewers clipped this · ${c.crowd.toLocaleString('en-US')} view${c.crowd===1?'':'s'}`]:[]),...(c.lesson?[c.lesson]:[])];
   const keep=gameKeeps(signals,words.slice(c.i,c.j+1),c.start,c.end);
   return {start:c.start,end:c.end,...(keep.length?{keep}:{}),title,hook,score:Math.round(clamp(99*(1-Math.exp(-Math.max(0,c.raw)/40)),1,99)),reasons,category:c.category,peakAt:+(c.p-c.start).toFixed(2),titleSource:'local'};
  }),duration,{min:Math.min(20,minDuration)});

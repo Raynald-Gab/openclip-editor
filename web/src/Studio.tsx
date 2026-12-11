@@ -89,12 +89,13 @@ export function TemplateManager({value,style,templates,clip,onChange,onTemplates
   {note?<p role="status">{note}</p>:<small>Saves every setting here, plus your text layers and framing moments.</small>}</section>;
 }
 
-type Hardware={mode:'auto'|'cpu';locked:boolean;cores:number;encoder:string|null;speech:{cuda:boolean;libraries:boolean};slots:number};
+type Hardware={mode:'auto'|'cpu';load?:'light'|'full';locked:boolean;cores:number;encoder:string|null;speech:{cuda:boolean;libraries:boolean};slots:number};
 /** Top bar: what does the work, the CPU alone or CPU and GPU together. */
 export function HardwareSwitch(){
  const [hw,setHw]=useState<Hardware|null>(null),[error,setError]=useState('');
  useEffect(()=>{call('/api/hardware','GET').then(setHw).catch(()=>{});},[]);if(!hw)return null;
  const gpu=!!hw.encoder||hw.speech.cuda,speech=hw.mode==='cpu'||!hw.speech.cuda?'CPU':hw.speech.libraries?'GPU (NVIDIA)':'CPU. Run npm run setup:gpu to use your NVIDIA card';
- const title=error||`Video encoding: ${hw.mode==='auto'&&hw.encoder?hw.encoder:'CPU'}\nSpeech recognition: ${speech}\nClips edited at once: ${hw.slots}${hw.locked?'\nSet by OPENCLIP_DEVICE in .env':''}`;
- return <label className="hardware-switch" title={title}><Cpu size={15}/><select aria-label="Processing" value={hw.mode} disabled={hw.locked||!gpu} onChange={e=>call('/api/hardware','PUT',{mode:e.target.value}).then(d=>{setHw(d);setError('');}).catch(x=>setError(x.message))}><option value="auto">{gpu?'CPU + GPU':'CPU (no GPU found)'}</option><option value="cpu">CPU only</option></select></label>;
+ const title=error||`Video encoding: ${hw.mode==='auto'&&hw.encoder?hw.encoder:'CPU'}\nSpeech recognition: ${speech}\nClips edited at once: ${hw.slots}\nLoad: ${hw.load==='full'?'full speed':'easy on the computer (low priority)'}${hw.locked?'\nSet by OPENCLIP_DEVICE in .env':''}`;
+ return <label className="hardware-switch" title={title}><Cpu size={15}/><select aria-label="Processing" value={hw.mode} disabled={hw.locked||!gpu} onChange={e=>call('/api/hardware','PUT',{mode:e.target.value}).then(d=>{setHw(d);setError('');}).catch(x=>setError(x.message))}><option value="auto">{gpu?'CPU + GPU':'CPU (no GPU found)'}</option><option value="cpu">CPU only</option></select>
+  <select aria-label="Computer load" title={hw.load==='full'?'Full speed: all cores, two clips at once. The computer can feel slow while it works.':'Easy on my computer: one clip at a time at low priority, so games and the browser stay smooth. A little slower.'} value={hw.load||'light'} onChange={e=>call('/api/hardware','PUT',{load:e.target.value}).then(d=>{setHw(d);setError('');}).catch(x=>setError(x.message))}><option value="light">Easy on my computer</option><option value="full">Full speed</option></select></label>;
 }

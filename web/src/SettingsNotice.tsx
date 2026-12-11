@@ -14,7 +14,7 @@ export default function SettingsNotice(){
  if(found.length&&!s.problems.length)return <p className="settings-ok"><KeyRound size={15}/>AI is on: {found.join(', ')} {found.length>1?'keys':'key'} found in {s.file}. <button type="button" className="text-button" onClick={openAiKeys}>Change</button></p>;
  return <section className="settings-notice" role="status"><KeyRound size={18}/><div>
   <strong>{found.length?`AI is on (${found.join(', ')}), but check your settings file`:'AI features are off: no API key found'}</strong>
-  <ul>{s.problems.map(p=><li key={p}>{p}</li>)}{!found.length&&s.file&&<li>{s.file} has no key filled in. Put it right after the = sign, for example <code>GEMINI_API_KEY=AIza…</code>, with no # in front. For Ollama on this computer, set <code>OLLAMA_MODEL</code> to a model you pulled.</li>}</ul>
+  <ul>{s.problems.map(p=><li key={p}>{p}</li>)}{!found.length&&s.file&&<li>{s.file} has no key filled in. Put it right after the = sign, for example <code>GEMINI_API_KEY=AQ.…</code>, with no # in front. For Ollama on this computer, set <code>OLLAMA_MODEL</code> to a model you pulled.</li>}</ul>
   <small>Clipster reads .env from its own folder and picks up changes by itself. No rebuild or setup needed.</small>
  </div><button type="button" className="primary" onClick={openAiKeys}><Sparkles size={14}/>Add a free AI key</button><button type="button" className="text-button" disabled={checking} onClick={check}><RotateCcw size={14}/>Check again</button></section>;
 }

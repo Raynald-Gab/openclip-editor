@@ -14,7 +14,8 @@ export function cleanKey(name,value){
  if(v.startsWith(`${name}=`))v=v.slice(name.length+1).trim().replace(/^['"]|['"]$/g,'');
  if(!v)return '';
  if(!keyShape.test(v))throw new Error(`That doesn't look like a ${KEY_FIELDS[name]} key. Copy the whole key again (it has no spaces).`);
- if(name==='GEMINI_API_KEY'&&!v.startsWith('AIza'))throw new Error('A Gemini key from Google AI Studio starts with "AIza". Copy the whole key again.');
+ // Google AI Studio's older keys start with "AIza"; the keys it makes since 2026 start with "AQ." (both work with Gemini).
+ if(name==='GEMINI_API_KEY'&&!/^(AIza|AQ\.)/.test(v))throw new Error('A Gemini key from Google AI Studio starts with "AQ." (new keys) or "AIza" (older keys). Copy the whole key again.');
  if(name==='GROQ_API_KEY'&&!v.startsWith('gsk_'))throw new Error('A Groq key starts with "gsk_". Copy the whole key again.');
  return v;
 }
