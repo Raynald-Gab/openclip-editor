@@ -6,7 +6,7 @@ import {ROOT,PYTHON,CACHE} from './config.mjs';import {publicJob} from './jobs.m
 import {EDIT_TEMPLATES,CAPTION_FONTS,applyTemplate} from './templates.mjs';import {CAPTION_STYLES} from './captions.mjs';import {run} from './process.mjs';import {randomUUID} from 'node:crypto';
 import {PostingQueue} from './posting.mjs';import {UploadLog,guardUploads} from './upload-log.mjs';import {SUMMARY_FORMATS} from './summary.mjs';import {writeMetadataAI,metadataProvider} from './metadata-ai.mjs';import {aiKeyStatus,saveAiKeys,testAiKey} from './ai-keys.mjs';import {projectSpace,freeSpace,restoreSource,canRestore} from './free-space.mjs';import {streamPeople,clipPeople} from './people.mjs';import {probe} from './process.mjs';
 import {ReferenceLibrary} from './references.mjs';
-import {validateClipEdits} from './clip-edits.mjs';import {clipTraits,refreshLessons,loadLessons} from './learning.mjs';import {autoPostJob,loadAutopost,saveAutopost} from './autopost.mjs';import {playedLength} from './edl.mjs';import {PLAY_MAX,SPAN_MAX,momentShape} from './selection.mjs';import {jobTimeline,bestUnused,unusedMoments} from './timeline.mjs';import {MusicLibrary} from './music.mjs';import {titleClips} from './titles.mjs';import {cueSums,loudness,categoryScores} from './moments.mjs';
+import {createPhoneAccess} from './phone.mjs';import {validateClipEdits} from './clip-edits.mjs';import {clipTraits,refreshLessons,loadLessons} from './learning.mjs';import {autoPostJob,loadAutopost,saveAutopost} from './autopost.mjs';import {playedLength} from './edl.mjs';import {PLAY_MAX,SPAN_MAX,momentShape} from './selection.mjs';import {jobTimeline,bestUnused,unusedMoments} from './timeline.mjs';import {MusicLibrary} from './music.mjs';import {titleClips} from './titles.mjs';import {cueSums,loudness,categoryScores} from './moments.mjs';
 // Sound and publishing routes live in their own modules.
 import {registerSoundRoutes} from './sounds.mjs';import {registerCreatorRoutes} from './creators.mjs';import {registerPublishRoutes} from './publish-routes.mjs';
 import {TikTokClient,TikTokDrafts,registerTikTokRoutes,tiktokVideoError} from './tiktok.mjs';
@@ -41,7 +41,7 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
  // Auto-post (off by default): a finished project's best clips go to the calendar, the top ones upload right away.
  const autoPost=async id=>{const job=store.get(id);if(job.status!=='complete')return null;try{return await autoPostJob(job,{store,posting,youtube,settings:loadAutopost(store.root)});}catch(e){store.update(id,{autoPosted:{error:e.message,at:new Date().toISOString()}});return null;}};
  if(queue)queue.onPipelineDone=autoPost;app.locals.autoPost=autoPost;app.disable('x-powered-by');
- app.use((req,res,next)=>{const allowed=['localhost','127.0.0.1','[::1]','::1'];if(!allowed.includes(req.hostname))return res.status(403).json({error:'Use this app through localhost'});if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin){try{const origin=new URL(req.headers.origin);if(!allowed.includes(origin.hostname)||!['5173','5174',String(req.socket.localPort)].includes(origin.port))return res.status(403).json({error:'Cross-origin changes are blocked'});}catch{return res.status(403).json({error:'Invalid request origin'});}}next();});
+ app.use((req,res,next)=>{const allowed=['localhost','127.0.0.1','[::1]','::1'],phone=req.socket.clipsterPhone===true;if(!phone&&!allowed.includes(req.hostname))return res.status(403).json({error:'Use this app through localhost'});if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin){try{const origin=new URL(req.headers.origin);if(phone){if(origin.host!==req.headers.host)return res.status(403).json({error:'Cross-origin changes are blocked'});return next();}if(!allowed.includes(origin.hostname)||!['5173','5174',String(req.socket.localPort)].includes(origin.port))return res.status(403).json({error:'Cross-origin changes are blocked'});}catch{return res.status(403).json({error:'Invalid request origin'});}}next();});
  // 8 MB: the Video cutter's text layer arrives as a PNG data URL (usually well under 1 MB).
  // A key added to .env applies on the next request, no restart needed (one file stat per request).
  app.use((req,res,next)=>{try{loadEnv();}catch{}next();});
@@ -69,6 +69,11 @@ export function createApp({store,queue,youtube:client=new YouTubeClient(),tiktok
  // CPU + GPU (server/hardware.mjs): what this computer can use, and the owner's choice.
  app.get('/api/hardware',async(req,res)=>res.json(await hardwareStatus()));
  app.put('/api/hardware',async(req,res)=>{try{if(req.body?.mode!==undefined)setHardwareMode(req.body.mode);if(req.body?.load!==undefined)setLoadMode(req.body.load);}catch(e){throw fail(e.message);}res.json(await hardwareStatus());});
+ // "Open on my phone": changed only from the computer (the phone door refuses /api/phone).
+ const phone=createPhoneAccess({app,root:store.root});app.locals.phone=phone;
+ const pcOnly=req=>{if(req.socket.clipsterPhone)throw fail('Change this on the computer',403);};
+ app.get('/api/phone',(req,res)=>{pcOnly(req);res.json(phone.status());});
+ app.put('/api/phone',async(req,res)=>{pcOnly(req);try{res.json(await phone.set({enabled:req.body?.enabled,newPin:req.body?.newPin===true}));}catch(e){throw fail(e.message);}});
  app.get('/api/settings-check',(req,res)=>res.json(envStatus()));
  // AI keys window (web/src/AiKeys.tsx): keys go into .env; only whether each is set comes back.
  app.get('/api/settings/ai-keys',(req,res)=>res.json(aiKeyStatus()));

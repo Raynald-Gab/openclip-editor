@@ -317,3 +317,7 @@ a.brand-by:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .caption-size>label input{width:100%}.caption-size-steps{display:inline-flex;align-items:center;gap:6px}
 .transcript-panel>.caption-size{margin:0 0 14px;padding:10px 12px;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r-md,10px)}
 .face-read-option{flex-wrap:wrap;align-self:end;cursor:pointer}.face-read-option small{flex-basis:100%;padding-left:25px;color:var(--muted,#9aa6a0);font-size:11px}
+
+.phone-switch{display:flex;align-items:center;gap:10px;margin:12px 0;font-weight:700}.phone-switch input{width:20px;height:20px}
+.phone-steps{display:grid;gap:8px;padding-left:20px;margin:8px 0}.phone-url{display:flex;align-items:center;gap:8px;margin-top:4px}.phone-url code{font-size:16px;user-select:all}
+.phone-pin{font:800 24px/1 ui-monospace,monospace;letter-spacing:.2em}

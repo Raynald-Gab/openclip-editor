@@ -23,12 +23,12 @@ export function CaptionSize({value,onChange}:{value:number;onChange:(v:number)=>
   <span className="caption-size-steps"><button type="button" className="icon-button small" aria-label="Smaller captions" disabled={value<=.5} onClick={()=>to(value-.1)}><Minus size={14}/></button><button type="button" className="icon-button small" aria-label="Bigger captions" disabled={value>=2.5} onClick={()=>to(value+.1)}><Plus size={14}/></button>{Math.abs(value-1)>.001&&<button type="button" className="text-button" onClick={()=>onChange(1)}><RotateCcw size={13}/>100%</button>}</span></div>;
 }
 /** Every look setting a template has: captions, hook, layout, colour and meme effects. */
-export function StudioControls({value,style,onChange}:{value:Value;style:string;onChange:(v:Value)=>void}){
- const cap=(value.captionLook||{}) as CaptionLook,hook=(value.hookLook||{}) as HookLook,now=styledCaptions(CAPTION_STYLES[style]||CAPTION_STYLES.clean,value.captionLook) as Record<string,unknown>,def=hookDefaults(style);
- const setCap=(p:CaptionLook)=>onChange({...value,captionLook:{...cap,...p}}),setHook=(p:HookLook)=>onChange({...value,hookLook:{...hook,...p}}),set=(p:Value)=>onChange({...value,...p}),n=(k:string,d=0)=>Number(now[k]??d),rule=String(now.colorRule||'active');
+/** Caption size, colors, outline, shadow, box and highlight: in the editor's Captions tab and under Templates → Customize. */
+export function CaptionLookControls({value,style,onChange}:{value:Value;style:string;onChange:(v:Value)=>void}){
+ const cap=(value.captionLook||{}) as CaptionLook,now=styledCaptions(CAPTION_STYLES[style]||CAPTION_STYLES.clean,value.captionLook) as Record<string,unknown>;
+ const setCap=(p:CaptionLook)=>onChange({...value,captionLook:{...cap,...p}}),set=(p:Value)=>onChange({...value,...p}),n=(k:string,d=0)=>Number(now[k]??d),rule=String(now.colorRule||'active');
  const palette=(cap.palette||((now.palette as string[])||[now.active as string]).map(c=>cssColor(c))) as string[],caseNow=String(now.case||(now.uppercase?'upper':'none'));
- return <div className="studio">
-  <details open><summary>Captions</summary><div className="layer-grid">
+ return <><div className="layer-grid">
    <CaptionSize value={Number(value.captionScale)||1} onChange={captionScale=>set({captionScale})}/>
    <Slide label="Words at a time" value={n('maxWords',3)} min={1} max={8} step={1} onChange={maxWords=>setCap({maxWords})}/>
    <Pick label="Lines" value={String(n('lines',1))} options={[['1','One line'],['2','Two lines']]} onChange={v=>setCap({lines:Number(v)})}/>
@@ -45,7 +45,14 @@ export function StudioControls({value,style,onChange}:{value:Value;style:string;
    {now.boxStyle==='solid'&&<><Colour label="Box color" value={cssColor(now.boxColor,'#000000')} onChange={boxColor=>setCap({boxColor})}/><Slide label="Box padding" value={n('boxPad',12)} min={0} max={50} step={1} onChange={boxPad=>setCap({boxPad})}/></>}
   </div>
   {rule!=='active'&&<div className="palette"><span className="field-label">Colors</span>{palette.map((c,i)=><span key={i}><input type="color" aria-label={`Color ${i+1}`} value={c} onChange={e=>setCap({palette:palette.map((x,k)=>k===i?e.target.value:x)})}/>{palette.length>1&&<button type="button" aria-label={`Remove color ${i+1}`} onClick={()=>setCap({palette:palette.filter((_,k)=>k!==i)})}><X size={11}/></button>}</span>)}{palette.length<8&&<button type="button" className="icon-button small" aria-label="Add a color" onClick={()=>setCap({palette:[...palette,'#ffffff']})}><Plus size={14}/></button>}</div>}
-  {!!value.captionLook&&<button type="button" className="text-button" onClick={()=>set({captionLook:null})}><RotateCcw size={14}/>Back to the caption style’s look</button>}</details>
+  {!!value.captionLook&&<button type="button" className="text-button" onClick={()=>set({captionLook:null})}><RotateCcw size={14}/>Back to the caption style’s look</button>}</>;
+}
+
+export function StudioControls({value,style,onChange}:{value:Value;style:string;onChange:(v:Value)=>void}){
+ const hook=(value.hookLook||{}) as HookLook,now=styledCaptions(CAPTION_STYLES[style]||CAPTION_STYLES.clean,value.captionLook) as Record<string,unknown>,def=hookDefaults(style);
+ const setHook=(p:HookLook)=>onChange({...value,hookLook:{...hook,...p}}),set=(p:Value)=>onChange({...value,...p});
+ return <div className="studio">
+  <details open><summary>Captions</summary><CaptionLookControls value={value} style={style} onChange={onChange}/></details>
   <details><summary>On-screen hook</summary><div className="layer-grid">
    <Pick label="Hook font" value={hook.font||def.font} options={LAYER_FONTS.map(f=>[f.id,f.name] as [string,string])} onChange={font=>setHook({font})}/>
    <Slide label="Hook size" value={hook.size||def.size} min={40} max={260} step={2} onChange={size=>setHook({size})}/>
